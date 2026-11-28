@@ -304,7 +304,8 @@ public sealed class SourceManager
                         var tName = t["name"]?.GetValue<string>() ?? string.Empty;
                         var tKw = t["keyword"]?.GetValue<string>() ?? tName;
                         int? tCnt = t["count"] is JsonValue cv && cv.TryGetValue<int>(out var ci) ? ci : null;
-                        if (!string.IsNullOrEmpty(tName)) entries.Add(new TagEntry(tName, tKw, tCnt));
+                        if (!string.IsNullOrEmpty(tName)) entries.Add(new TagEntry(tName, tKw, tCnt,
+                            t["searchTerm"]?.GetValue<string>(), t["filters"] as JsonObject));
                     }
                 }
                 if (entries.Count > 0)

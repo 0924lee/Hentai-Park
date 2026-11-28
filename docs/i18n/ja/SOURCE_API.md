@@ -346,13 +346,15 @@ WorkItem の全フィールドに加えて：
 ```js
 {
   url, authors: [], description, uploader?, size?, comments?, commentsAvailable?,
-  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count? }] }],
+  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count?, searchTerm? }] }],
   chapters: [{ id, title }] | null,   // null は単一章
   singleChapterId?,                   // 単一章の作品に必要な章 ID
   thumbnails?: [url | { url, width, height, offsetX, offsetY }],   // スプライトに対応
   related?: [WorkItem], series?: [WorkItem], variants?: [WorkItem],
 }
 ```
+
+積集合検索を確認したタグのみ、名前空間と引用符を含む `searchTerm` を返します。同じ作品の対象タグは同一の `filters` を共有します。重複を除き選択順にスペースで結合します。詳細の `tagSearchMaxTerms` と `tagSearchMaxLength` で項目数と検索文字数を制限できます。候補の `appendable: true` は `keyword` 全体とスペースを入力し、続けて編集できることを示します。
 
 - `variants` には配信元が提供する、同じ配信元の同一作品の実在する版リンクのみを含め、各版の `id` を独立して保ちます。URL を推測してはいけません。他の配信元の版は `workCode` で検索し、お気に入り、進捗、ダウンロードは独立して保持します。
 

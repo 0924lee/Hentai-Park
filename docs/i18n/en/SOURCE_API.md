@@ -346,13 +346,15 @@ All WorkItem fields, plus:
 ```js
 {
   url, authors: [], description, uploader?, size?, comments?, commentsAvailable?,
-  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count? }] }],
+  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count?, searchTerm? }] }],
   chapters: [{ id, title }] | null,   // null means a single chapter
   singleChapterId?,                   // chapter ID needed by single-chapter works
   thumbnails?: [url | { url, width, height, offsetX, offsetY }],   // sprite sheets supported
   related?: [WorkItem], series?: [WorkItem], variants?: [WorkItem],
 }
 ```
+
+Return `searchTerm` only for tags verified to support intersection, with native namespaces and quoting. All such tags on a work must share identical `filters`. Clients join distinct terms in selection order with one space. Optional detail fields `tagSearchMaxTerms` and `tagSearchMaxLength` limit the number of terms and query length. A suggestion may return `appendable: true` to insert its full `keyword` and a space for further input.
 
 - `variants` contains only actual links supplied by the source to editions of the same work on that source, each with its own `id`; never guess URLs. Find editions on other sources with `workCode`; favorites, progress, and downloads stay independent.
 

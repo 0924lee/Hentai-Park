@@ -1986,5 +1986,8 @@
   "关键词未命中": "No matching keyword",
   "生成世界书大纲": "Generate world book outline",
   "共享关键词": "Shared keywords",
-  "丢弃编辑草稿？": "Discard this editing draft?"
+  "丢弃编辑草稿？": "Discard this editing draft?",
+  "多选标签": "Select tags",
+  "搜索（{count}）": "Search ({count})",
+  "补全并继续输入": "Complete and keep typing"
 }

@@ -15,18 +15,7 @@ import { StateView, errorMessage, useAsync, useServerVersion } from '../page-ui.
 import { PreferenceSettingsContext, usePreferences } from '../preferences.js';
 import { TagPackReminder } from '../tag-pack-reminder.js';
 
-const NAMESPACE_LABELS: Record<string, string> = {
-  female: '女性标签',
-  male: '男性标签',
-  artist: '画师 / 作者',
-  group: '社团',
-  parody: '原作',
-  character: '角色',
-  language: '语言',
-  cosplayer: '出演',
-  mixed: '混合',
-  other: '其他标签',
-};
+import { WorkTags } from '../work-tags.js';
 
 export function WorkPage({
   parts,
@@ -287,13 +276,6 @@ export function WorkPage({
     );
   }
 
-  const groupedTags = new Map<string, WorkTag[]>();
-  for (const tag of work?.tags ?? []) {
-    const ns = tag.namespace || 'other';
-    groupedTags.set(ns, [...(groupedTags.get(ns) ?? []), tag]);
-  }
-  const hasMultipleNamespaces = groupedTags.size > 1 || (groupedTags.size === 1 && !groupedTags.has('other'));
-
   return (
     <>
       <a
@@ -451,62 +433,9 @@ export function WorkPage({
                 </details>
               ) : null}
 
-              {hasMultipleNamespaces ? (
-                <div style={{ display: 'grid', gap: 12, marginBlock: 16 }}>
-                  {[...groupedTags.entries()].map(([ns, tags]) => (
-                    <div key={ns} style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-                      <small className="muted" style={{ minWidth: 72, fontWeight: 600 }}>
-                        {t(NAMESPACE_LABELS[ns] ?? ns)}
-                      </small>
-                      <div className="tag-row" style={{ margin: 0, flex: 1 }}>
-                        {tags.map((tag, index) =>
-                          canSearchTag(tag) ? (
-                            <a
-                              className="chip"
-                              key={index}
-                              href={tagHref(tag)}
-                              onClick={(event) => navigateClick(event, navigate, tagHref(tag))}
-                              onContextMenu={(e) => {
-                                e.preventDefault();
-                                setActiveTag(tag);
-                              }}
-                            >
-                              <TranslatedTag source={tag.source} label={tag.label} namespace={tag.namespace} />
-                            </a>
-                          ) : (
-                            <button type="button" className="chip" key={index} onClick={() => setActiveTag(tag)}>
-                              {tag.label}
-                            </button>
-                          ),
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="tag-row">
-                  {(work.tags ?? []).map((tag, index) =>
-                    canSearchTag(tag) ? (
-                      <a
-                        className="chip"
-                        key={index}
-                        href={tagHref(tag)}
-                        onClick={(event) => navigateClick(event, navigate, tagHref(tag))}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          setActiveTag(tag);
-                        }}
-                      >
-                        <TranslatedTag source={tag.source} label={tag.label} namespace={tag.namespace} />
-                      </a>
-                    ) : (
-                      <button type="button" className="chip" key={index} onClick={() => setActiveTag(tag)}>
-                        {tag.label}
-                      </button>
-                    ),
-                  )}
-                </div>
-              )}
+              <WorkTags key={workIdentityKey({ source, id })} tags={work.tags ?? []}
+                maxTerms={work.tagSearchMaxTerms} maxLength={work.tagSearchMaxLength}
+                navigate={navigate} onMenu={setActiveTag} />
 
               <details className="detail-secondary">
                 <summary>{t('更多')}</summary>

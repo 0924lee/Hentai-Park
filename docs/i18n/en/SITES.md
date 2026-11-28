@@ -12,6 +12,8 @@ Update checks ask before removing withdrawn official plugins, their settings, lo
 
 Enable **Remember filters** and apply your selection to reuse it the next time you open the same site search or feed. Dates include both endpoints and exclude works without a recognizable date. itch.io search can filter by author and genre. KUN Galgame search can filter by resource platform and language. Drag the E-Hentai minimum rating slider between 0 and 5 stars. The value beside it updates to two decimal places.
 
+On E-Hentai, nhentai, JM and WNACG, choose **Select tags** in the work details, select at least two tags, then search for works that have all of them. JM supports this for ordinary tags only.
+
 ## Supported sites
 
 | Category | Sites / services |

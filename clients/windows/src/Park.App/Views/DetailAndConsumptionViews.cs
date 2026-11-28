@@ -23,11 +23,101 @@ namespace Park.App.Views;
 
 public static class WorkDetailAndReadersViews
 {
+    private static StackPanel CreateTagSection(WorkDetail detail, WorkNavigationCallbacks callbacks, Func<string, string> translate, List<string> selected)
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        var tags = detail.TagGroups.SelectMany(group => group.Tags).ToList();
+        var available = tags.Where(tag => !string.IsNullOrEmpty(tag.SearchTerm)).Select(tag => tag.SearchTerm).Distinct().Count();
+        selected.RemoveAll(term => !tags.Any(tag => tag.SearchTerm == term));
+        var selecting = available >= 2 && selected.Count > 0;
+        var maxTerms = detail.Item.RawJson["tagSearchMaxTerms"]?.GetValue<int>();
+        var maxLength = detail.Item.RawJson["tagSearchMaxLength"]?.GetValue<int>();
+        void Render()
+        {
+            panel.Children.Clear();
+            var toggles = new List<(Microsoft.UI.Xaml.Controls.Primitives.ToggleButton Button, string Term)>();
+            var submit = new Button { Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+            void UpdateSelection()
+            {
+                submit.Content = L.Tr("搜索（{count}）", new Dictionary<string, object?> { ["count"] = selected.Count });
+                submit.IsEnabled = selected.Count >= 2;
+                foreach (var (button, term) in toggles)
+                {
+                    button.IsEnabled = selected.Contains(term) ||
+                        ((!maxTerms.HasValue || selected.Count < maxTerms) &&
+                         (!maxLength.HasValue || string.Join(" ", selected.Append(term)).Length <= maxLength));
+                }
+            }
+
+            if (available >= 2)
+            {
+                var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                if (selecting)
+                {
+                    submit.Click += (_, _) => {
+                        var first = tags.First(tag => tag.SearchTerm == selected[0]);
+                        callbacks.SearchTagInSource?.Invoke(detail.Item.Source, string.Join(" ", selected), first.Filters ?? new System.Text.Json.Nodes.JsonObject());
+                    };
+                    actions.Children.Add(submit);
+                }
+                actions.Children.Add(ParkKit.TonalButton(L.Tr(selecting ? "取消" : "多选标签"), onClick: () => {
+                    selecting = !selecting;
+                    selected.Clear();
+                    Render();
+                }));
+                panel.Children.Add(actions);
+            }
+
+            foreach (var group in detail.TagGroups)
+            {
+                var entries = (selecting
+                    ? group.Tags.Where(tag => !string.IsNullOrEmpty(tag.SearchTerm))
+                    : group.Tags.Take(24)).ToList();
+                if (entries.Count == 0) continue;
+                panel.Children.Add(new TextBlock { Text = translate(group.Label), FontSize = 12.5,
+                    FontWeight = FontWeights.SemiBold, Foreground = ParkTheme.Brush(ParkTheme.Current.OnSurfaceVariant) });
+                var wrap = new GridView { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = false };
+                foreach (var tag in entries)
+                {
+                    if (selecting && tag.SearchTerm is string term)
+                    {
+                        var toggle = new Microsoft.UI.Xaml.Controls.Primitives.ToggleButton {
+                            Content = tag.Name, IsChecked = selected.Contains(term), MinHeight = 28, Padding = new Thickness(10, 3, 10, 3),
+                        };
+                        toggle.Click += (_, _) => {
+                            if (toggle.IsChecked == true && !selected.Contains(term)) selected.Add(term);
+                            else selected.Remove(term);
+                            foreach (var (peer, value) in toggles)
+                                if (value == term) peer.IsChecked = selected.Contains(term);
+                            UpdateSelection();
+                        };
+                        toggles.Add((toggle, term));
+                        wrap.Items.Add(toggle);
+                    }
+                    else
+                    {
+                        var chip = ParkKit.TonalButton(tag.Name, onClick: () =>
+                            callbacks.SearchTagInSource?.Invoke(detail.Item.Source, tag.Keyword, tag.Filters));
+                        chip.MinHeight = 28;
+                        chip.Padding = new Thickness(10, 3, 10, 3);
+                        wrap.Items.Add(chip);
+                    }
+                }
+                panel.Children.Add(wrap);
+            }
+            if (selecting) UpdateSelection();
+        }
+        Render();
+        return panel;
+    }
+
     public static FrameworkElement CreateWorkDetailView(
         WorkItem initialWork,
         MainWindow hostWindow,
-        WorkNavigationCallbacks callbacks)
+        WorkNavigationCallbacks callbacks,
+        List<string>? selectedTags = null)
     {
+        selectedTags ??= [];
         var c = ParkTheme.Current;
         var stageHost = new Grid { Padding = new Thickness(24, 18, 24, 32) };
         stageHost.Children.Add(new ProgressRing { IsActive = true, Width = 38, Height = 38 });
@@ -162,31 +252,8 @@ public static class WorkDetailAndReadersViews
                         });
                     }
 
-                    // Namespaced ActionTags
-                    foreach (var group in detail.TagGroups)
-                    {
-                        var tagRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-                        tagRow.Children.Add(new TextBlock
-                        {
-                            Text = $"{L.TranslatePlugin(srcRec?.Manifest.I18n, group.Label)}:",
-                            FontSize = 12.5,
-                            FontWeight = FontWeights.SemiBold,
-                            Foreground = ParkTheme.Brush(c.OnSurfaceVariant),
-                            VerticalAlignment = VerticalAlignment.Center,
-                        });
-
-                        var wrap = new GridView { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = false };
-                        foreach (var tag in group.Tags.Take(24))
-                        {
-                            var capturedKw = tag.Keyword;
-                            var chip = ParkKit.TonalButton(tag.Name, onClick: () => callbacks.SearchTagInSource?.Invoke(detail.Item.Source, capturedKw));
-                            chip.MinHeight = 28;
-                            chip.Padding = new Thickness(10, 3, 10, 3);
-                            wrap.Items.Add(chip);
-                        }
-                        rightCol.Children.Add(tagRow);
-                        rightCol.Children.Add(wrap);
-                    }
+                    if (detail.TagGroups.Count > 0)
+                        rightCol.Children.Add(CreateTagSection(detail, callbacks, label => L.TranslatePlugin(srcRec?.Manifest.I18n, label), selectedTags));
 
                     Grid.SetColumn(rightCol, 1);
                     heroGrid.Children.Add(rightCol);

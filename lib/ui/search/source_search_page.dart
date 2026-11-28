@@ -557,6 +557,24 @@ class _SourceSearchPageState extends State<SourceSearchPage> {
                               ListTile(
                                 leading: const Icon(Icons.search),
                                 title: Text(item['label']!),
+                                trailing: item['appendable'] == 'true'
+                                    ? IconButton(
+                                        tooltip: tr('补全并继续输入'),
+                                        icon: const Icon(
+                                          Icons.north_west_rounded,
+                                        ),
+                                        onPressed: () {
+                                          final value = "${item['keyword']} ";
+                                          _text.value = TextEditingValue(
+                                            text: value,
+                                            selection: TextSelection.collapsed(
+                                              offset: value.length,
+                                            ),
+                                          );
+                                          _focus.requestFocus();
+                                        },
+                                      )
+                                    : null,
                                 subtitle: item['subtitle']!.isEmpty
                                     ? null
                                     : Text(item['subtitle']!),

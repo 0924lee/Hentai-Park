@@ -12,6 +12,8 @@ La comprobación de actualizaciones pide confirmación para eliminar plugins ofi
 
 Activa **Recordar filtros** y aplica la selección para recuperarla al volver a la misma búsqueda de sitio o sección. El intervalo incluye ambos días y solo muestra obras con fecha reconocible. itch.io permite filtrar por autor y género. KUN Galgame permite filtrar por plataforma e idioma del recurso. Arrastra el control de puntuación mínima de E-Hentai entre 0 y 5 estrellas. El valor se actualiza con dos decimales.
 
+En la ficha de una obra de E-Hentai, nhentai, JM o WNACG, pulsa **Seleccionar etiquetas**, elige dos o más y busca obras que las tengan todas. En JM solo se pueden combinar etiquetas normales.
+
 ## Sitios compatibles
 
 | Categoría | Sitios / servicios |

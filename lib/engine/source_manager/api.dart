@@ -297,6 +297,7 @@ mixin _SourceApi on _SourceRegistry {
             'keyword': entry['keyword'] as String,
             'label': (entry['label'] ?? entry['keyword']).toString(),
             'subtitle': (entry['subtitle'] ?? '').toString(),
+            if (entry['appendable'] == true) 'appendable': 'true',
           },
     ].take(20).toList();
   }

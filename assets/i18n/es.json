@@ -2065,5 +2065,8 @@
   "自然语言": "Lenguaje natural",
   "结构化输入": "Entrada estructurada",
   "后置指令": "Instrucción posterior al historial",
-  "每行一个词条，按标题、关键词和正文填写": "Una entrada por línea, con título, palabras clave y contenido"
+  "每行一个词条，按标题、关键词和正文填写": "Una entrada por línea, con título, palabras clave y contenido",
+  "多选标签": "Seleccionar etiquetas",
+  "搜索（{count}）": "Buscar ({count})",
+  "补全并继续输入": "Completar y seguir escribiendo"
 }

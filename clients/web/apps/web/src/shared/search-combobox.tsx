@@ -41,8 +41,9 @@ export function SearchBox({
   const [value, setValue] = useState(initial);
   const [composing, setComposing] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [suggestions, setSuggestions] = useState<Array<{ keyword: string; label: string; subtitle?: string }>>([]);
+  const [suggestions, setSuggestions] = useState<Array<{ keyword: string; label: string; subtitle?: string; appendable?: boolean }>>([]);
   const [resolved, setResolved] = useState<Array<{ source: string; type: string; workId?: string; href?: string; url?: string }>>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -93,7 +94,7 @@ export function SearchBox({
   useEffect(() => {
     if (composing || !focused) return;
     const trimmed = value.trim();
-    if (!trimmed) {
+    if (!trimmed || /\s$/.test(value)) {
       setSuggestions([]);
       setResolved([]);
       return;
@@ -149,6 +150,7 @@ export function SearchBox({
       >
         <NavigationIcon name="/search" />
         <input
+          ref={inputRef}
           value={value}
           onFocus={() => setFocused(true)}
           onCompositionStart={() => setComposing(true)}
@@ -244,8 +246,8 @@ export function SearchBox({
           {suggestions.length > 0 ? (
             <section>
               {suggestions.map((item) => (
+                <div className="suggestion-actions" key={item.keyword + ':' + item.label}>
                 <button
-                  key={item.keyword + ':' + item.label}
                   type="button"
                   className="search-suggestion-item"
                   onClick={() => commitSearch(item.keyword)}
@@ -255,6 +257,13 @@ export function SearchBox({
                     <small className="muted">{item.subtitle}</small>
                   ) : null}
                 </button>
+                {effectiveSource && item.appendable && <button type="button" className="chip"
+                  aria-label={t('补全并继续输入')} title={t('补全并继续输入')} onClick={() => {
+                    setValue(item.keyword + ' ');
+                    setSuggestions([]);
+                    inputRef.current?.focus();
+                  }}>↖</button>}
+                </div>
               ))}
             </section>
           ) : null}

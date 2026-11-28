@@ -380,7 +380,7 @@ public sealed record WorkPage(
     bool HasNext,
     string? Cursor);
 
-public sealed record TagEntry(string Name, string Keyword, int? Count = null);
+public sealed record TagEntry(string Name, string Keyword, int? Count = null, string? SearchTerm = null, JsonObject? Filters = null);
 public sealed record TagGroup(string Namespace, string Label, IReadOnlyList<TagEntry> Tags);
 public sealed record ChapterInfo(string Id, string Title);
 

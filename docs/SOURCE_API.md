@@ -434,7 +434,7 @@ WorkItem 的全部字段，再加：
 ```js
 {
   url, authors: [], description, uploader?, size?, comments?, commentsAvailable?,
-  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count? }] }],
+  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count?, searchTerm? }] }],
   chapters: [{ id, title }] | null,   // null 表示单章
   singleChapterId?,                   // 单章作品需要的章节 ID
   thumbnails?: [url | { url, width, height, offsetX, offsetY }],   // 支持雪碧图
@@ -442,6 +442,8 @@ WorkItem 的全部字段，再加：
   series?: [WorkItem], variants?: [WorkItem],
 }
 ```
+
+仅为已验证支持交集的标签返回完整查询项 `searchTerm`，含原站命名空间和引号。同一详情的这些标签须共用相同的 `filters`。客户端按选择顺序去重并用空格连接，可用详情字段 `tagSearchMaxTerms`、`tagSearchMaxLength` 限制数量与长度。候选返回 `appendable: true` 时可填入完整 `keyword` 和一个空格后继续输入。
 
 - `variants` 只包含原站提供的同源、同作品实际版本链接，各版本必须保留独立 `id`；不得猜测 URL。跨站版本通过 `workCode` 查找，各自保留收藏、进度与下载。
 

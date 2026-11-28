@@ -1986,5 +1986,8 @@
   "关键词未命中": "Sin palabra clave coincidente",
   "生成世界书大纲": "Generar esquema del libro de mundo",
   "共享关键词": "Palabras clave compartidas",
-  "丢弃编辑草稿？": "¿Descartar el borrador?"
+  "丢弃编辑草稿？": "¿Descartar el borrador?",
+  "多选标签": "Seleccionar etiquetas",
+  "搜索（{count}）": "Buscar ({count})",
+  "补全并继续输入": "Completar y seguir escribiendo"
 }

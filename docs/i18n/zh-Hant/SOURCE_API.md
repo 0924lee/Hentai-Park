@@ -335,13 +335,15 @@ WorkItem 的全部欄位，再加：
 ```js
 {
   url, authors: [], description, uploader?, size?, comments?, commentsAvailable?,
-  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count? }] }],
+  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count?, searchTerm? }] }],
   chapters: [{ id, title }] | null,   // null 表示单章
   singleChapterId?,                   // 单章作品需要的章节 ID
   thumbnails?: [url | { url, width, height, offsetX, offsetY }],   // 支持雪碧图
   related?: [WorkItem], series?: [WorkItem], variants?: [WorkItem],
 }
 ```
+
+僅為已驗證支援交集的標籤傳回完整查詢項 `searchTerm`，含原站命名空間和引號。同一詳情的這些標籤須共用相同的 `filters`。用戶端按選取順序去重並以空格連接，可用詳情欄位 `tagSearchMaxTerms`、`tagSearchMaxLength` 限制數量與長度。候選傳回 `appendable: true` 時可填入完整 `keyword` 和一個空格後繼續輸入。
 
 - `variants` 只包含原站提供的同來源、同作品實際版本連結，各版本必須保留獨立 `id`；不得猜測 URL。跨站版本透過 `workCode` 查找，各自保留收藏、進度與下載。
 

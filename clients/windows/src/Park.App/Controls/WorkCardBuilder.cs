@@ -18,10 +18,12 @@ using Windows.UI.Core;
 
 namespace Park.App.Controls;
 
+public delegate void SourceTagSearch(string source, string keyword, System.Text.Json.Nodes.JsonObject? filters = null);
+
 public sealed record WorkNavigationCallbacks(
     Action<WorkItem, bool> OpenWork,
     Action<WorkItem> OpenInNewWindow,
-    Action<string, string>? SearchTagInSource = null);
+    SourceTagSearch? SearchTagInSource = null);
 
 public static class WorkCardBuilder
 {

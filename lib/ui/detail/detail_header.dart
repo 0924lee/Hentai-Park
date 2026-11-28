@@ -139,11 +139,7 @@ class _DetailHeaderState extends State<DetailHeader> {
     final d = widget.detail;
     return d != null &&
         d.chapters?.isNotEmpty == true &&
-        ((widget.manifest?.json['updateSubscriptions'] as Map?)?['dimensions']
-                    as List? ??
-                [])
-            .whereType<Map>()
-            .any((v) => v['key'] == 'work');
+        widget.manifest?.canSubscribeTo('work') == true;
   }
 
   Future<void> _subscribe() async {

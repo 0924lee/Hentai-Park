@@ -335,13 +335,15 @@ WorkItem의 모든 필드에 더해:
 ```js
 {
   url, authors: [], description, uploader?, size?, comments?, commentsAvailable?,
-  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count? }] }],
+  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count?, searchTerm? }] }],
   chapters: [{ id, title }] | null,   // null은 단일 챕터
   singleChapterId?,                   // 단일 챕터 작품에 필요한 챕터 ID
   thumbnails?: [url | { url, width, height, offsetX, offsetY }],   // 스프라이트 지원
   related?: [WorkItem], series?: [WorkItem], variants?: [WorkItem],
 }
 ```
+
+교집합 검색을 확인한 태그에만 네임스페이스와 따옴표를 포함한 `searchTerm`을 반환합니다. 한 작품에서 해당 태그의 `filters`는 모두 같아야 합니다. 중복을 제거하고 선택 순서대로 공백 하나로 연결합니다. 상세 필드 `tagSearchMaxTerms`와 `tagSearchMaxLength`로 항목 수와 검색 길이를 제한할 수 있습니다. 제안의 `appendable: true`는 전체 `keyword`와 공백을 입력해 계속 작성할 수 있음을 나타냅니다.
 
 - `variants`에는 원본 사이트가 제공한 같은 사이트의 동일 작품에 대한 실제 버전 링크만 포함하며 각 버전의 독립적인 `id`를 유지합니다. URL을 추측하지 마세요. 다른 사이트의 버전은 `workCode`로 검색하며 즐겨찾기, 진행 상태, 다운로드를 독립적으로 유지합니다.
 

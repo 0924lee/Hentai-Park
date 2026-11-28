@@ -78,10 +78,46 @@ class BlockedNotice extends StatelessWidget {
 
 /// Tag groups by namespace. Tap searches the tag on this site; long-press offers copy,
 /// translate, subscribe and block.
-class TagSection extends StatelessWidget {
+class TagSection extends StatefulWidget {
   const TagSection({super.key, required this.detail, required this.source});
   final WorkDetail detail;
   final String source;
+
+  @override
+  State<TagSection> createState() => _TagSectionState();
+}
+
+class _TagSectionState extends State<TagSection> {
+  WorkDetail get detail => widget.detail;
+  String get source => widget.source;
+  bool _selecting = false;
+  final _terms = <String>{};
+
+  @override
+  void didUpdateWidget(TagSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (source != oldWidget.source || detail.id != oldWidget.detail.id) {
+      _terms.clear();
+      _selecting = false;
+    } else if (detail != oldWidget.detail) {
+      final available = _availableTerms;
+      _terms.retainAll(available);
+      if (available.length < 2) _selecting = false;
+    }
+  }
+
+  Set<String> get _availableTerms => {
+    for (final group in detail.tagGroups)
+      for (final tag in group.tags)
+        if (tag.searchTerm?.isNotEmpty == true) tag.searchTerm!,
+  };
+
+  bool _canAdd(String term) {
+    final count = detail.tagSearchMaxTerms;
+    final length = detail.tagSearchMaxLength;
+    return (count == null || _terms.length < count) &&
+        (length == null || [..._terms, term].join(' ').length <= length);
+  }
 
   void _search(BuildContext context, TagRef t) {
     Nav.openSourceSearch(
@@ -101,13 +137,74 @@ class TagSection extends StatelessWidget {
     final authorSearch = detail.authorSearch;
     final copy =
         SourceManager.instance.manifest(source)?.copy ?? PluginCopy.none;
+    final labels = {
+      if (!_selecting && !hasAuthorGroup && detail.authors.isNotEmpty) tr('作者'),
+      for (final group in groups)
+        if (!_selecting ||
+            group.tags.any((t) => t.searchTerm?.isNotEmpty == true))
+          copy.text(group.label),
+    };
+    final style = context.text.labelMedium?.copyWith(
+      color: context.colors.onSurfaceVariant,
+    );
+    var labelWidth = 48.0;
+    for (final label in labels) {
+      final width =
+          TextPainter.computeWidth(
+            text: TextSpan(text: label, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          ).ceilToDouble() +
+          Gap.m;
+      if (width > labelWidth) labelWidth = width;
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Gap.page),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!hasAuthorGroup && detail.authors.isNotEmpty)
-            _row(context, tr('作者'), [
+          if (_availableTerms.length >= 2)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.s),
+              child: Wrap(
+                spacing: Gap.s,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (_selecting)
+                    FilledButton.tonalIcon(
+                      onPressed: _terms.length < 2
+                          ? null
+                          : () {
+                              final tag = groups
+                                  .expand((g) => g.tags)
+                                  .firstWhere(
+                                    (t) => t.searchTerm == _terms.first,
+                                  );
+                              Nav.openSourceSearch(
+                                context,
+                                source,
+                                keyword: _terms.join(' '),
+                                filters: tag.filters,
+                              );
+                            },
+                      icon: const Icon(Icons.search),
+                      label: Text(tr('搜索（{count}）', {'count': _terms.length})),
+                    ),
+                  TextButton.icon(
+                    onPressed: () => setState(() {
+                      _selecting = !_selecting;
+                      _terms.clear();
+                    }),
+                    icon: Icon(
+                      _selecting ? Icons.close : Icons.checklist_rounded,
+                    ),
+                    label: Text(tr(_selecting ? '取消' : '多选标签')),
+                  ),
+                ],
+              ),
+            ),
+          if (!_selecting && !hasAuthorGroup && detail.authors.isNotEmpty)
+            _row(tr('作者'), style, labelWidth, [
               for (final a in detail.authors)
                 _TagChip(
                   label: a,
@@ -136,33 +233,51 @@ class TagSection extends StatelessWidget {
                 ),
             ]),
           for (final g in groups)
-            _row(context, copy.text(g.label), [
-              for (final t in g.tags)
-                _TagChip(
-                  label: t.name,
-                  source: source,
-                  onTap: () => _search(context, t),
-                  count: t.count,
-                  namespace: g.namespace,
-                  machineTranslation: !const {
-                    'artist',
-                    'author',
-                    'actor',
-                    'character',
-                    'group',
-                    'circle',
-                    'creator',
-                    'studio',
-                    'publisher',
-                    'director',
-                    'uploader',
-                    'model',
-                    'cosplayer',
-                    'performer',
-                  }.contains(g.namespace.toLowerCase()),
-                  subscriptionTag: t,
-                ),
-            ]),
+            if (!_selecting ||
+                g.tags.any((t) => t.searchTerm?.isNotEmpty == true))
+              _row(copy.text(g.label), style, labelWidth, [
+                for (final t in g.tags)
+                  if (!_selecting || t.searchTerm?.isNotEmpty == true)
+                    _TagChip(
+                      selected: _selecting
+                          ? _terms.contains(t.searchTerm)
+                          : null,
+                      onSelect:
+                          !_selecting ||
+                              (!_terms.contains(t.searchTerm) &&
+                                  !_canAdd(t.searchTerm!))
+                          ? null
+                          : (selected) => setState(() {
+                              if (selected) {
+                                _terms.add(t.searchTerm!);
+                              } else {
+                                _terms.remove(t.searchTerm);
+                              }
+                            }),
+                      label: t.name,
+                      source: source,
+                      onTap: () => _search(context, t),
+                      count: t.count,
+                      namespace: g.namespace,
+                      machineTranslation: !const {
+                        'artist',
+                        'author',
+                        'actor',
+                        'character',
+                        'group',
+                        'circle',
+                        'creator',
+                        'studio',
+                        'publisher',
+                        'director',
+                        'uploader',
+                        'model',
+                        'cosplayer',
+                        'performer',
+                      }.contains(g.namespace.toLowerCase()),
+                      subscriptionTag: t,
+                    ),
+              ]),
           if (detail.uploader.isNotEmpty)
             MetadataTextRow(label: tr('上传者'), value: detail.uploader),
         ],
@@ -170,30 +285,48 @@ class TagSection extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, String label, List<Widget> chips) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: Gap.xs),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 56 * MediaQuery.textScalerOf(context).scale(14) / 14,
-              child: Padding(
-                padding: const EdgeInsets.only(top: Gap.xs),
-                child: Text(
-                  label,
-                  style: context.text.labelMedium?.copyWith(
-                    color: context.colors.onSurfaceVariant,
+  Widget _row(
+    String label,
+    TextStyle? style,
+    double labelWidth,
+    List<Widget> chips,
+  ) {
+    final heading = Text(label, style: style);
+    final tags = Wrap(spacing: Gap.xs, runSpacing: Gap.xs, children: chips);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.xs),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          if (labelWidth > bounds.maxWidth / 3) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                heading,
+                const SizedBox(height: Gap.xs),
+                tags,
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: labelWidth,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    top: Gap.xs,
+                    end: Gap.s,
                   ),
+                  child: heading,
                 ),
               ),
-            ),
-            Expanded(
-              child: Wrap(spacing: Gap.xs, runSpacing: Gap.xs, children: chips),
-            ),
-          ],
-        ),
-      );
+              Expanded(child: tags),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _TagChip extends StatelessWidget {
@@ -202,6 +335,8 @@ class _TagChip extends StatelessWidget {
     required this.source,
     required this.onTap,
     this.count,
+    this.selected,
+    this.onSelect,
     this.namespace = '',
     this.subscriptionTag,
     this.machineTranslation = true,
@@ -210,6 +345,8 @@ class _TagChip extends StatelessWidget {
   final String source;
   final VoidCallback onTap;
   final int? count;
+  final bool? selected;
+  final ValueChanged<bool>? onSelect;
   final String namespace;
   final TagRef? subscriptionTag;
   final bool machineTranslation;
@@ -217,7 +354,7 @@ class _TagChip extends StatelessWidget {
   Future<void> _menu(BuildContext context) async {
     final scoped = namespace.isEmpty ? null : '$namespace:$label';
     final canSubscribe =
-        SourceManager.instance.manifest(source)?.can('subscriptionUpdates') ==
+        SourceManager.instance.manifest(source)?.canSubscribeTo('filter') ==
             true &&
         subscriptionTag != null;
     final action = await showAdaptiveSheet<String>(
@@ -303,31 +440,40 @@ class _TagChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final content = ContentTranslation(
+      text: label,
+      source: source,
+      namespace: namespace,
+      tag: true,
+      machineTranslation: machineTranslation,
+      builder: (value) => Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: value),
+            if (count != null)
+              TextSpan(
+                text: '  ${formatCount(count)}',
+                style: context.text.labelSmall?.copyWith(
+                  color: c.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
+        style: selected == null ? context.text.labelMedium : null,
+      ),
+    );
+    if (selected != null) {
+      return FilterChip(
+        label: SelectionContainer.disabled(child: content),
+        selected: selected!,
+        showCheckmark: false,
+        onSelected: onSelect,
+      );
+    }
     return ActionTag(
       onTap: onTap,
       onLongPress: () => _menu(context),
-      child: ContentTranslation(
-        text: label,
-        source: source,
-        namespace: namespace,
-        tag: true,
-        machineTranslation: machineTranslation,
-        builder: (value) => Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: value),
-              if (count != null)
-                TextSpan(
-                  text: '  ${formatCount(count)}',
-                  style: context.text.labelSmall?.copyWith(
-                    color: c.onSurfaceVariant,
-                  ),
-                ),
-            ],
-          ),
-          style: context.text.labelMedium,
-        ),
-      ),
+      child: content,
     );
   }
 }

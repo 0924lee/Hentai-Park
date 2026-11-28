@@ -187,7 +187,8 @@ public static class DiscoverAndSearchViews
     public static FrameworkElement CreateSourceBrowseView(
         string sourceKey,
         string? initialKeyword,
-        WorkNavigationCallbacks callbacks)
+        WorkNavigationCallbacks callbacks,
+        JsonObject? initialFilters = null)
     {
         var c = ParkTheme.Current;
         var rec = AppHost.Instance.Sources.GetSource(sourceKey);
@@ -244,7 +245,8 @@ public static class DiscoverAndSearchViews
 
         string FilterScope() => new JsonArray(sourceKey, string.IsNullOrEmpty(currentKeyword) ? currentFeed : null).ToJsonString();
         var settings = AppSettings.Instance;
-        var preset = settings.RememberedFilters(FilterScope()) ?? new JsonObject();
+        var preset = initialFilters is null ? settings.RememberedFilters(FilterScope()) ?? new JsonObject()
+            : new JsonObject { ["filters"] = initialFilters.DeepClone() };
         int requestGeneration = 0;
         bool pageLoading = false;
 

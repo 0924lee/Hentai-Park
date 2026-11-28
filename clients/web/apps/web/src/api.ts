@@ -100,6 +100,8 @@ export type ApiWork = {
   contentUpdatedAt?: string | null;
   category: string;
   tags?: WorkTag[];
+  tagSearchMaxTerms?: number;
+  tagSearchMaxLength?: number;
   cover?: string | null;
   coverAuthorization?: MediaTokenRequest;
   summary?: string | null;
@@ -612,7 +614,7 @@ export const api = {
       body: JSON.stringify({ ...body, requestKey: requestKey() }),
     }),
   suggestions: (keyword: string, source?: string, signal?: AbortSignal) =>
-    request<{ items: Array<{ keyword: string; label: string; subtitle?: string }> }>(
+    request<{ items: Array<{ keyword: string; label: string; subtitle?: string; appendable?: boolean }> }>(
       source
         ? '/api/v1/sources/' + enc(source) + '/suggestions' + query({ keyword })
         : '/api/v1/suggestions' + query({ keyword }),

@@ -74,6 +74,12 @@ public sealed class MainWindow : Window
         appWindow.Closing += OnAppWindowClosing;
     }
 
+    private Func<FrameworkElement> DetailPage(WorkItem work)
+    {
+        var selectedTags = new List<string>();
+        return () => WorkDetailAndReadersViews.CreateWorkDetailView(work, this, CreateCallbacks(), selectedTags);
+    }
+
     private WorkNavigationCallbacks CreateCallbacks() => new(
         OpenWork: (work, backgroundTab) =>
         {
@@ -83,7 +89,7 @@ public sealed class MainWindow : Window
             }
             else
             {
-                NavigatePrimary(() => WorkDetailAndReadersViews.CreateWorkDetailView(work, this, CreateCallbacks()));
+                NavigatePrimary(DetailPage(work));
             }
         },
         OpenInNewWindow: work =>
@@ -91,9 +97,9 @@ public sealed class MainWindow : Window
             var win = new MainWindow(standaloneWork: work);
             win.Activate();
         },
-        SearchTagInSource: (sourceKey, keyword) =>
+        SearchTagInSource: (sourceKey, keyword, filters) =>
         {
-            NavigatePrimary(() => DiscoverAndSearchViews.CreateSourceBrowseView(sourceKey, keyword, CreateCallbacks()));
+            NavigatePrimary(() => DiscoverAndSearchViews.CreateSourceBrowseView(sourceKey, keyword, CreateCallbacks(), filters));
         });
 
     private void BuildShellLayout()
@@ -144,7 +150,7 @@ public sealed class MainWindow : Window
             _rootGrid.Children.Add(_primaryStageHost);
             Content = _rootGrid;
             NativeWindowHelper.ConfigureCustomTitleBar(this, _titleBarDragRegion, c.IsDark);
-            NavigatePrimary(() => WorkDetailAndReadersViews.CreateWorkDetailView(_standaloneWork, this, CreateCallbacks()), recordHistory: false);
+            NavigatePrimary(DetailPage(_standaloneWork), recordHistory: false);
             return;
         }
 
@@ -255,7 +261,7 @@ public sealed class MainWindow : Window
             if (direct is var (srcRec, workId))
             {
                 var stub = new WorkItem(srcRec.Key, workId, workId, string.Empty, string.Empty, false, null, null, null, null, null, string.Empty, srcRec.Manifest.Category, string.Empty, null, string.Empty, string.Empty, srcRec.Manifest.Type, null, [], [], null, []);
-                NavigatePrimary(() => WorkDetailAndReadersViews.CreateWorkDetailView(stub, this, CreateCallbacks()));
+                NavigatePrimary(DetailPage(stub));
                 return;
             }
 

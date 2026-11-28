@@ -337,13 +337,15 @@ async resolveGameResource(workId, resourceId, channelId) {}
 ```js
 {
   url, authors: [], description, uploader?, size?, comments?, commentsAvailable?,
-  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count? }] }],
+  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count?, searchTerm? }] }],
   chapters: [{ id, title }] | null,   // null يعني فصلًا واحدًا
   singleChapterId?,                   // معرّف الفصل الذي تحتاجه الأعمال ذات الفصل الواحد
   thumbnails?: [url | { url, width, height, offsetX, offsetY }],   // تدعم الصور المجمّعة
   related?: [WorkItem], series?: [WorkItem], variants?: [WorkItem],
 }
 ```
+
+أعِد `searchTerm` فقط للوسوم التي تحقق تقاطعها، مع نطاق الاسم وعلامات الاقتباس الأصلية. يجب أن تشترك الوسوم القابلة للجمع في العمل نفسه في قيم `filters` نفسها. يحذف العميل التكرارات ويربط العبارات بمسافة حسب ترتيب الاختيار. يمكن لحقلَي التفاصيل `tagSearchMaxTerms` و`tagSearchMaxLength` تحديد عدد العبارات وطول الاستعلام. يتيح `appendable: true` في الاقتراح إدراج `keyword` كاملًا ومسافة لمتابعة الكتابة.
 
 - `variants` يحتوي فقط على روابط فعلية يقدّمها المصدر لإصدارات العمل نفسه في المصدر نفسه، مع `id` مستقل لكل إصدار؛ لا يجوز تخمين عناوين URL. تُبحث إصدارات المصادر الأخرى عبر `workCode` وتبقى المفضلة والتقدم والتنزيلات مستقلة.
 

@@ -335,13 +335,15 @@ async resolveGameResource(workId, resourceId, channelId) {}
 ```js
 {
   url, authors: [], description, uploader?, size?, comments?, commentsAvailable?,
-  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count? }] }],
+  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count?, searchTerm? }] }],
   chapters: [{ id, title }] | null,   // null — одна глава
   singleChapterId?,                   // ID главы, нужный работам из одной главы
   thumbnails?: [url | { url, width, height, offsetX, offsetY }],   // поддерживаются спрайты
   related?: [WorkItem], series?: [WorkItem], variants?: [WorkItem],
 }
 ```
+
+Возвращайте `searchTerm` только для тегов с проверенным пересечением, сохраняя пространство имён и кавычки. У всех таких тегов одной работы должны совпадать `filters`. Клиент удаляет повторы и соединяет термы пробелом в порядке выбора. Поля карточки `tagSearchMaxTerms` и `tagSearchMaxLength` ограничивают число термов и длину запроса. Подсказка с `appendable: true` подставляет полный `keyword` с пробелом для продолжения ввода.
 
 - `variants` содержит только реальные ссылки источника на версии того же произведения в том же источнике с отдельным `id` для каждой версии; нельзя угадывать URL. Версии в других источниках ищутся по `workCode`; избранное, прогресс и загрузки остаются независимыми.
 

@@ -2065,5 +2065,8 @@
   "自然语言": "Natural language",
   "结构化输入": "Structured input",
   "后置指令": "Post-history instruction",
-  "每行一个词条，按标题、关键词和正文填写": "One entry per line, with a title, keywords and content"
+  "每行一个词条，按标题、关键词和正文填写": "One entry per line, with a title, keywords and content",
+  "多选标签": "Select tags",
+  "搜索（{count}）": "Search ({count})",
+  "补全并继续输入": "Complete and keep typing"
 }

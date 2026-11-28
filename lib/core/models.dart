@@ -781,6 +781,13 @@ class SourceManifest {
 
   bool can(String capability) => capabilities[capability] == true;
 
+  List<Map<String, dynamic>> get subscriptionDimensions =>
+      _maps(_map(json['updateSubscriptions'])['dimensions']);
+
+  bool canSubscribeTo(String dimension) =>
+      can('subscriptionUpdates') &&
+      subscriptionDimensions.any((entry) => entry['key'] == dimension);
+
   bool get supportsAlbumMode =>
       category == SourceCategory.other && can('album');
 
@@ -996,7 +1003,8 @@ class WorkSection {
 }
 
 class TagRef {
-  TagRef(this.name, this.keyword, this.filters, this.count);
+  TagRef(this.name, this.keyword, this.filters, this.count, [this.searchTerm]);
+  final String? searchTerm;
   final String name;
   final String keyword;
   final Map<String, dynamic> filters;
@@ -1059,6 +1067,7 @@ class WorkDetail extends WorkItem {
                       _str(t['keyword']),
                       _map(t['filters']),
                       _int(t['count']),
+                      t['searchTerm'] as String?,
                     ),
                   )
                   .toList(),
@@ -1110,6 +1119,8 @@ class WorkDetail extends WorkItem {
   final String size;
   final int? comments;
   final List<TagGroup> tagGroups;
+  int? get tagSearchMaxTerms => _int(json['tagSearchMaxTerms']);
+  int? get tagSearchMaxLength => _int(json['tagSearchMaxLength']);
   final List<Chapter>? chapters;
   final String? singleChapterId;
   final Map<String, List<String>> voiceSubtitles;

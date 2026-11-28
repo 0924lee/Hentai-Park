@@ -422,13 +422,9 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   late String source = widget.entry?.source ?? widget.providers.first.key;
   late String dimension =
       widget.entry?.dimension ?? dimensions.first['key'].toString();
-  List<Map> get dimensions =>
-      ((SourceManager.instance.manifest(source)?.json['updateSubscriptions']
-                      as Map?)?['dimensions']
-                  as List? ??
-              [])
-          .whereType<Map>()
-          .toList();
+  List<Map<String, dynamic>> get dimensions =>
+      SourceManager.instance.manifest(source)?.subscriptionDimensions ??
+      const [];
   late final target = TextEditingController(text: widget.entry?.target);
   late final label = TextEditingController(text: widget.entry?.label);
   bool busy = false;

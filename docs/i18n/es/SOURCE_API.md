@@ -346,13 +346,15 @@ Todos los campos de WorkItem, más:
 ```js
 {
   url, authors: [], description, uploader?, size?, comments?, commentsAvailable?,
-  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count? }] }],
+  tags: [{ namespace: 'artist', label: '作者', tags: [{ name, keyword, filters?, count?, searchTerm? }] }],
   chapters: [{ id, title }] | null,   // null significa un solo capítulo
   singleChapterId?,                   // ID de capítulo que necesitan las obras de un solo capítulo
   thumbnails?: [url | { url, width, height, offsetX, offsetY }],   // admite sprites
   related?: [WorkItem], series?: [WorkItem], variants?: [WorkItem],
 }
 ```
+
+Devuelve `searchTerm` solo para etiquetas cuya intersección se haya verificado, con el espacio de nombres y las comillas nativas. Todas las etiquetas combinables de una obra deben compartir los mismos `filters`. El cliente elimina duplicados y une los términos en orden con un espacio. `tagSearchMaxTerms` y `tagSearchMaxLength` limitan el número de términos y la longitud. Una sugerencia con `appendable: true` inserta su `keyword` completo y un espacio para seguir escribiendo.
 
 - `variants` incluye únicamente enlaces reales proporcionados por la fuente a ediciones de la misma obra en esa fuente, cada una con su propio `id`; no se deben adivinar URL. Las ediciones de otras fuentes se buscan mediante `workCode`; favoritos, progreso y descargas permanecen independientes.
 
