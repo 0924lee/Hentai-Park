@@ -22,6 +22,7 @@ import '../widgets/content_translation.dart';
 import 'dimension_filter.dart';
 import 'feed_sessions.dart';
 import 'feed_shelf.dart';
+import 'home_scroll.dart';
 import 'sites_page.dart';
 
 /// 发现: search first, then 继续看, then one shelf per category (or per site inside a category).
@@ -141,8 +142,6 @@ class _HomePageState extends State<HomePage> {
                   AppSettings.instance.homeDimension = value,
               onMedia: (value) => AppSettings.instance.homeMedia = value,
             ),
-            if (selected != const DiscoveryDestination.all())
-              DiscoveryDomainBar(selected: selected, onSelected: _select),
             Expanded(
               child: IndexedStack(
                 index: _destinations.keys.toList().indexOf(selected.key),
@@ -154,9 +153,23 @@ class _HomePageState extends State<HomePage> {
                         enabled: destination == selected,
                         child: ExcludeFocus(
                           excluding: destination != selected,
-                          child: destination.subscription
-                              ? const SubscriptionsPage(embedded: true)
-                              : _content(context, destination),
+                          child: destination == const DiscoveryDestination.all()
+                              ? _content(context, destination)
+                              : Column(
+                                  children: [
+                                    DiscoveryDomainBar(
+                                      selected: destination,
+                                      onSelected: _select,
+                                    ),
+                                    Expanded(
+                                      child: destination.subscription
+                                          ? const SubscriptionsPage(
+                                              embedded: true,
+                                            )
+                                          : _content(context, destination),
+                                    ),
+                                  ],
+                                ),
                         ),
                       ),
                     ),
@@ -454,7 +467,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           if (!dataSaver)
-            SliverToBoxAdapter(
+            HomeHistorySliver(
               child: ListenableBuilder(
                 listenable: Listenable.merge([
                   Library.instance.collection(LibraryCollection.history),
@@ -686,7 +699,7 @@ class _HomePageState extends State<HomePage> {
         sections.add(const Divider(indent: Gap.page, endIndent: Gap.page));
       }
     }
-    return SliverList.list(children: sections);
+    return HomeShelfList(children: sections);
   }
 
   Widget _domainHeader(
