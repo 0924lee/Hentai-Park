@@ -1,6 +1,6 @@
-> 路径约定：本文 `apps/`、`packages/`、`scripts/` 相对 `clients/web`；共享插件协议为 [SOURCE_API](../SOURCE_API.md)。历史测试路径属于原 Web 工作区，仅作证据引用，当前验证见 [ACCEPTANCE](ACCEPTANCE.md)。
-
 # HentaiPark Web 功能详细设计
+
+文中的 `apps/`、`packages/`、`scripts/` 均相对于 `clients/web/`。参见[插件协议](../SOURCE_API.md)和[验证方法](ACCEPTANCE.md)。
 
 > 本文是 [Web 设计准则](../design/WEB.md) 的功能细化文档。[Web 设计准则](../design/WEB.md) 负责产品边界、架构基线和跨功能原则；本文负责页面、交互状态、异常处理、权限边界、API 依赖和功能验收。
 
@@ -380,7 +380,7 @@ API 依赖：年龄确认和应用锁使用 `/api/v1/settings` 保存；无痕�
 - 可访问性和兼容矩阵：[验收边界](ACCEPTANCE.md)；
 - 任务领取、依赖和交付状态：[验收边界](ACCEPTANCE.md)。
 
-如果本文与 API、数据或插件宿主文档冲突，应依据原SDK、宿主和用户授权同步修订共享实现与契约，不以文档冻结为由删减合法能力。
+如页面行为与后端响应不一致，先核对[Web API](WEB_API.md)、[数据模型](WEB_DATA.md)与[共享插件协议](../SOURCE_API.md)，再修订与契约不符的一侧。
 
 
 ## 文章与独立相册补齐

@@ -1,8 +1,8 @@
-> 路径约定：本文 `apps/`、`packages/`、`scripts/` 相对 `clients/web`；共享插件协议为 [SOURCE_API](../SOURCE_API.md)。历史测试路径属于原 Web 工作区，仅作证据引用，当前验证见 [ACCEPTANCE](ACCEPTANCE.md)。
-
 # Web API
 
-> 状态：目标契约已冻结。本文列出的接口包含设计契约；当前实现以 `clients/web/apps/api/src` 路由为准，验证范围见[验收边界](ACCEPTANCE.md)。未实现接口不得由前端自行伪造或绕过 API。
+文中的 `apps/`、`packages/`、`scripts/` 均相对于 `clients/web/`。参见[插件协议](../SOURCE_API.md)和[验证方法](ACCEPTANCE.md)。
+
+> 本文描述 Web API 的目标和约束。实现入口见[服务端路由](../../clients/web/apps/api/src/index.ts)，涉及平台兼容性的结论按[验证方法](ACCEPTANCE.md)复核。
 
 所有响应包含 `x-request-id` 响应头。错误统一为 `{ error: { code, messageKey, retryable, requestId, operation, causeCategory, details? } }`。业务路由统一使用 `/api/v1`，只有健康检查保留顶层 `/health`。
 
@@ -213,7 +213,7 @@ legacy参数仅在source-runtime单一适配器转换：metadataDetail接收(id,
 - 图片及media.scope=session在服务端实际输出上建立公网授权，旧静态media.domains继续限制非session媒体。所有会话/CSRF、DNS/IP钉扎、逐跳、大小、TTL、取消/撤销保持；前端不能传递scope、URL或域名来扩大权限。HLS格式按真实插件format与已授权清单继承，兼容合法text/plain及无后缀子清单，非EXTM3U文本拒绝。
 
 
-## 本轮基线修复接口
+## 搜索、站点设置与书库操作
 
 - 搜索增加 keywords（最多8项）、sources、mediaKind、category；多关键词共享去重并分别保存每来源游标。GET /sources/:source/suggestions、POST /search/resolve、POST /sources/:source/random 分别用于建议、明确解析和随机作品。
 - GET/PATCH /sources/:key/settings 为实际Host设置，PATCH带settings、version、requestKey。GET /sources/:key/account、POST logout/managed；managed必须confirmed。网页登录使用login-browser及source-logins下的frame/control/complete/DELETE，只导入声明的Cookie和localStorage键。
@@ -229,15 +229,15 @@ legacy参数仅在source-runtime单一适配器转换：metadataDetail接收(id,
 备份导出响应是纯备份文件，请求跟踪号仅在响应头。源设置从Host读取只读快照；source_settings/source_accounts只保存待导入队列，成功持久恢复后消费。普通源设置不包含密码声明或内部账号标志；账户/Cookie须显式选择。预览与提交均做私有结构校验，提交按当时数据库状态重新计算合并。
 
 
-## 酒馆与词包收口接口
+## 模型连接与词包管理
 
 `GET/POST /api/v1/tavern/connections`和按ID的DELETE管理独立模型连接；只返回hasKey，不返回明文密钥。HTTPS提供方可使用显式端口；仅Local或部署明确开启时允许精确HTTP回环地址，HTTP连接禁止密钥、认证头和重定向。`worldbook-term-packs`保留原schema2，条目翻译prepare只生成可验证占位文本，由用户显式确认翻译。
 
 `GET /api/v1/tag-packs/available`读取固定官方索引；`POST /api/v1/tag-packs/download`只接受来源、语言、确认版本/SHA256及confirmed，不接受下载URL。资源限固定提交官方路径，拒重定向、坏SHA、超限和版本降级，失败保留旧包。
 
-备份默认包含tavernConnections/worldbookTerms，tavernConnectionSecrets必须明确选择；preview执行纯校验和目标加密准备，SQL不变，确认import才在同一事务写入。备份预览/导入专用上限128MiB，普通API上限保持16MiB。
+备份预览校验输入，不修改数据库；确认导入后再提交事务。预览和导入的请求上限为 128 MiB，普通 API 为 16 MiB。JSON 与 `.parkbak` 导出须遵循同一份[备份分区约定](../DEVELOPMENT.md#数据语义)。选择站点凭据分区仅授权导出站点登录数据。
 
-## 本轮 UX 数据投影与状态补充
+## 发现分区、历史筛选与界面状态
 
 `GET /works?source=...` 保持 `items/page`，按真实上游分区新增 `sections?: {key,title,items}[]`。key 由上游页码与分区原索引组成，仅是分页投影身份，不是原站永久分区 ID；同名分区不合并。真实空分区保留，非空分区全部被跨页去重后不伪造空分区。上游同时返回 sections/items 时分区顺序优先，独立条目去重追加；榜单和普通无分区 feed 不伪造分组。分区与作品均应用原可见性和媒体授权规则。
 

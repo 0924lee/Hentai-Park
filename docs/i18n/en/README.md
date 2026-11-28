@@ -7,26 +7,27 @@
 <p align="center">Browse doujinshi, hentai anime, JAV, photo galleries, videos, novels and games, then pick up where you left off.</p>
 
 <p align="center">
-  <a href="https://github.com/drdon1234/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/drdon1234/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
+  <a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/twobirdsfly/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
   <img src="https://img.shields.io/badge/18%2B-Adult_content-C96442" alt="18+">
   <img src="https://img.shields.io/badge/Android_7.0%2B-333333" alt="Android 7.0+">
 </p>
 
-<p align="center"><a href="https://github.com/drdon1234/Hentai-Park/releases/latest">Download</a> · <a href="#screenshots">Product demo</a> · <a href="#features">Features</a> · <a href="#faq">FAQ</a> · <a href="https://github.com/drdon1234/Hentai-Park/issues">Feedback</a></p>
+<p align="center"><a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest">Download</a> · <a href="#screenshots">Product demo</a> · <a href="#features">Features</a> · <a href="#faq">FAQ</a> · <a href="https://github.com/twobirdsfly/Hentai-Park/issues">Feedback</a></p>
 
 > **18+** Adults only, where permitted by local law. Content comes from third-party sites; HentaiPark does not host it.
 
 ## Download and platforms
 
-**[Download](https://github.com/drdon1234/Hentai-Park/releases/latest)**
+**[Download](https://github.com/twobirdsfly/Hentai-Park/releases/latest)**
 
-**Android 7.0+**
+**We recommend the Android phone app for everyday use.** Android phones are the only devices on which we’ve tested functionality, interface layout and interactions. Windows and iOS still lack some Android features.
 
-[Platforms and installation](../../PLATFORMS.md)
+- **Android 7.0+** — Most Android phones and tablets use `arm64-v8a`.
+- For Windows, choose the x64 or ARM64 installer or portable ZIP for your device.
+- iOS requires iOS 15 or later. IPA files must be signed before installation; see [platform differences](PLATFORMS.md#ios).
+- The web version is currently a demo. We don’t recommend it as your primary client for everyday use. You can [host it yourself](../../../clients/web/DEPLOYMENT.md) for one user. Remote access requires HTTPS and an instance credential. Clients do not sync automatically.
 
-You can also [self-host Web (Beta)](../../../clients/web/DEPLOYMENT.md) for desktop and mobile browsers. Web is still in beta and its experience is being improved. Each instance is for one user; remote access requires HTTPS and an access credential. Web and Android keep separate data, with no cross-platform sync or backup import between them.
-
-iOS requires iOS 15 or later. IPA files must be signed before installation; see [platform differences](../../PLATFORMS.md#ios).
+[Platforms and installation](PLATFORMS.md)
 
 <a id="screenshots"></a>
 
@@ -67,7 +68,7 @@ Configure sign-in under More → Sites and proxies under More → Network when n
 
 ## Limitations and FAQ
 
-Tavern requires your own OpenAI-compatible AI service. Messages, character settings, user persona and matched lore are sent to that service and may incur charges. See [Sites and services](SITES.md) for supported lorebook rules and import/export. Saved resources and conversations enter unencrypted library backups; AI settings and keys are excluded.
+Tavern sends messages, character definitions, your persona and matching lorebook entries to your chosen OpenAI-compatible service. Charges may apply. Unencrypted library backups can contain saved characters and conversations. Model settings and keys should stay on your device. Current Web backups can include connection settings and, if selected, model API keys. Keep these files private. See [Tavern and lorebooks](SITES.md).
 
 Reading, playback, comments, subscriptions and downloads vary by site. Check what the app offers for each site. Site updates may require an app upgrade.
 
@@ -93,14 +94,14 @@ Use Issues and include the app version, site and steps to reproduce. Redact acco
 
 ## Star History
 
-<a href="https://www.star-history.com/#drdon1234/Hentai-Park&amp;Date">
+<a href="https://www.star-history.com/#twobirdsfly/Hentai-Park&amp;Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date&amp;theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
-    <img alt="Stars over time" src="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date&amp;theme=dark">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
+    <img alt="Stars over time" src="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
   </picture>
 </a>
 
 ---
 
-[AGPL-3.0 · License](../../../LICENSE) · [Third-party notices](../../licenses/README.md) · [Platforms](../../PLATFORMS.md)
+[AGPL-3.0 · License](../../../LICENSE) · [Third-party notices](../../licenses/README.md) · [Platforms](PLATFORMS.md)

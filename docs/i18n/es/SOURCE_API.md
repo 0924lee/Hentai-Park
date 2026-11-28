@@ -106,6 +106,27 @@ Park.register({
 
 Las capacidades (`capabilities`) las exporta el entorno a partir de los métodos implementados; no las escribas a mano.
 
+### Búsqueda inversa de imágenes
+
+`reverseSearch(image)` recibe un PNG recodificado cuando el usuario elige un servicio e inicia la búsqueda. Un complemento dedicado no declara catálogo ni detalles de obras. `reverseSearchCategory` es independiente de la categoría de la obra. Cada candidato debe tener título y al menos `keyword` o `url`. Conserva las puntuaciones del sitio y las coincidencias distintas. El límite es de 1000 candidatos; un exceso o un fallo de análisis debe producir un error.
+
+`reverseSearchCategory: general | gallery | anime | jav` · `{base64, mimeType: "image/png"}` (≤ 1,800,000 B)
+
+Al principio se muestran hasta 20 resultados. `reverseSearchMore(continuation)` carga los demás cuando se solicitan. Conserva la continuación solo en la memoria de esa consulta. Para cargas en el navegador, `reverseSearchResult(page)` analiza el resultado en la misma sesión. Solo se permiten los dominios declarados, HTTPS y el puerto 443. No guardes imágenes, respuestas ni credenciales, tampoco en los registros.
+
+```js
+return { browser: {
+  url: 'https://example.org/',
+  uploadUrl: 'https://example.org/upload', fileField: 'image',
+  resultPath: '/search', resultQuery: 'session',
+  resultParams: { mode: 'exact' },
+  resultSelector: '#results a',
+  emptySelector: '#results', emptyText: 'No results found',
+} };
+```
+
+[`reverseSearchResult(page)` · `resultParams` · `images` · `details`](../../SOURCE_API.md#图片反搜)
+
 ### Tipo y categoría
 
 `type` decide cómo se leen, reproducen o tratan como recursos de juego las obras; `category` decide dónde aparece el sitio en Explorar, en la gestión de sitios y en la búsqueda. Las categorías desconocidas o ausentes van a «Otros». Los sitios nuevos deben declarar con precisión su tipo, categoría y capacidades.
@@ -290,6 +311,8 @@ Las fuentes de carpetas usan `type: 'voice', category: 'asmr'`; las de vídeo pu
 
 El detalle puede incluir `voiceRoot: {id, name, type}`. `voiceDirectory(workId, directoryId, {page})` devuelve `{items: [node], hasNext}` con tipos `directory`, `audio`, `video`, `subtitle`, `image`, `script`, `other`. `voiceResource(workId, nodeId)` devuelve `{url, format}` y `videos(workId, nodeId)` resuelve la pista bajo los permisos de medios. Un subtítulo puede llevar `subtitleLanguage: 'zh'` si la fuente identifica su idioma. Los nodos de audio y vídeo pueden declarar asociaciones explícitas mediante `subtitleIds: [id]`: hasta 50 ID estables, únicos y no vacíos. Solo se aceptan subtítulos de la misma carpeta; también se emparejan LRC, VTT y SRT de igual nombre. El detalle de una pista puede declarar subtítulos explícitos mediante `voiceSubtitles: {episodeId: [subtitleId]}`; el episodio único predeterminado es `_`. Cada lista admite hasta 50 ID estables, únicos y no vacíos sin URL y requiere `voiceResource(workId, subtitleId)`. Se pueden ver imágenes y guiones TXT. El audio permite descargar obras, carpetas o archivos con subtítulos asociados tras leer todas las páginas; los manifiestos sin conexión guardan ID estables y rutas locales relativas, sin URL temporales de medios. `Park.createVoiceArchive` implementa carpetas AList públicas de solo lectura. Solo consultas POST del mismo origen declaradas `readOnly: true` pueden usar el navegador automáticamente.
 
+`voiceNodeType` distingue los tipos de entrada del catálogo de audio. `languageRoots` y `subtitleRoots` reflejan idiomas indicados por el sitio.
+
 Las pistas cargadas se pueden reproducir aunque el directorio esté incompleto o falle una página posterior. La lista y los subtítulos usan los nodos de la misma carpeta cargados al iniciar la reproducción; un directorio parcial no debe marcarse como completo.
 
 ## Métodos
@@ -317,7 +340,17 @@ El segundo argumento opcional `context.dictionary` proporciona candidatos locale
 
 Implementa `searchSuggestions(keyword, context = {})` para exportar `capabilities.searchSuggestions`. Devuelve hasta veinte entradas `[{keyword, label, subtitle}]`; `keyword` debe ser la consulta completa conservando los demás términos. Añade prefijos solo si el sitio los admite: E-Hentai y nhentai conservan espacios de nombres; los demás usan palabras nativas. Solicita tras una pausa, cancela al borrar, enviar o cerrar y no impidas buscar si falla. Las sugerencias conjuntas usan solo sitios seleccionados, indican su origen y abren su búsqueda. No solicites durante la composición IME.
 
+### Interacciones en el sitio, obras relacionadas y enlaces compartidos
+
+`interaction(workId, {})` lee el estado del usuario conectado. Modifica solo lo que haya elegido y comprueba el resultado en el servidor. Devuelve `LOGIN_REQUIRED` si caduca la sesión. Los «me gusta» y marcadores son booleanos; usa `canUnset: false` si no se pueden deshacer. La valoración personal va de 0,5 a 5 en pasos de media estrella; si se desconoce, devuelve `null`. Los favoritos locales son independientes.
+
+`interaction(workId, {type, value}) → [{type, value, canUnset?}]` · `type: like | favorite | rating`
+
+`detail.relatedSections` agrupa obras según su relación real. `related(workId, {page, cursor})` devuelve una `WorkPage`; el cursor no debe contener credenciales. `resolveLink(id)` solo resuelve enlaces compartidos declarados del propio sitio y devuelve el identificador canónico.
+
 ### Listas: `feed` / `search`
+
+Usa `coverImages` si la publicación carece de portada estándar. `authorSearch` acepta una consulta o la URL verificada del autor.
 
 ```js
 {
@@ -434,6 +467,8 @@ async resolveGameResource(workId, resourceId, channelId) {
 
 ### Suscripciones: `subscription`
 
+`joinedCreators` identifica a los creadores seguidos; marca `queryApplied` solo si el sitio realizó la búsqueda.
+
 Los plugins de suscripción (seguir canales o creadores) declaran un objeto `subscription`; el entorno exporta `capabilities.subscription` cuando existen `normalize` y `posts`, y el sitio aparece en Explorar → Suscripciones. Los que además declaran `feeds` aparecen también en las categorías normales.
 
 ```js
@@ -507,7 +542,9 @@ Utilidades globales:
 | `Park.utils.mapLimit(items, n, fn)` / `lruMap(n)` / `parseCount('1.2万')` / `formatDate(ts)` | `mapLimit` requiere una concurrencia entera positiva y segura; `lruMap` requiere una capacidad entera no negativa y segura. Una capacidad de cero no conserva entradas. Los valores inválidos generan un error. Las otras utilidades convierten cantidades y fechas. |
 | `Park.error(code, message, extra?)` | crea un error con código, ver «Códigos de error» |
 
-`Park.crypto.aesGcmDecrypt(ciphertext, key, iv)` recibe texto cifrado hexadecimal (incluida la etiqueta final de autenticación de 16 bytes, máximo 4096 bytes), una clave de 16/24/32 bytes y un IV de 12 bytes; devuelve bytes en claro. Si falla la autenticación, lanza un error sin devolver texto sin autenticar.
+`Park.crypto.aesGcmEncrypt(plaintext, key, iv, aad)` / `Park.crypto.aesGcmDecrypt(ciphertext, key, iv, aad)`
+
+AES-GCM acepta datos en hexadecimal, claves de 16/24/32 bytes, un IV de 12 bytes y AAD hexadecimal opcional de hasta 4096 bytes. Genera un IV aleatorio seguro distinto en cada cifrado. El texto claro admite hasta 4080 bytes y el cifrado incluye una etiqueta de autenticación de 16 bytes. Si falla la autenticación se lanza una excepción.
 
 ### `http.request(opts)`
 
@@ -651,7 +688,7 @@ return { url: "https://player.example.com/watch/1", navigationDomains: ["player.
 
 ## Clasificaciones y distribución independiente
 
-`rankings` declara listas mediante `key`, `label`, `category`, `metric` y `options`. Un complemento dedicado usa `rankingOnly: true` y no declara `feeds`. `ranking(board, {page, offset, cursor, options})` devuelve una página de obras con `id`, `rank` original, `title`, `cover` y campos opcionales `keyword`, `subtitle` y `url` HTTPS del producto. Se conservan los empates. Una fuente existente puede declarar `feed`: hereda sus opciones si se omiten y reutiliza `feed()`, conserva los campos y añade `workId` y el puesto si falta, para abrir los detalles. Las entradas comerciales buscan en la categoría declarada.
+`rankings` declara listas mediante `key`, `label`, `category`, `metric` y `options`. Los complementos oficiales de clasificaciones y fichas usan `metadataOnly: true`; `rankingOptions(board)` ofrece las opciones dinámicas. `ranking(board, {page, offset, cursor, options})` devuelve una página de obras con `id`, `rank` original, `title`, `cover` y campos opcionales `keyword`, `subtitle` y `url` HTTPS del producto. Se conservan los empates. Una fuente existente puede declarar `feed`: hereda sus opciones si se omiten y reutiliza `feed()`, conserva los campos y añade `workId` y el puesto si falta, para abrir los detalles. Las entradas comerciales buscan en la categoría declarada.
 
 El código y catálogo único se mantienen en `main`. Las ramas `sources`, `reverse-search` y `metadata` distribuyen sitios, búsqueda inversa e información independiente. Las clasificaciones y la información de obras comparten `metadata`; el canal independiente de clasificaciones se ha retirado. Cada rama contiene un índice con URL inmutables y SHA-256. La app lee los tres canales por separado, rechaza marcas incorrectas y claves duplicadas y pide confirmación antes de actualizar. Las etiquetas usan `tag-translations`.
 

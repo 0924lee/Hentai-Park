@@ -1,6 +1,6 @@
-> 路径约定：本文 `apps/`、`packages/`、`scripts/` 相对 `clients/web`；共享插件协议为 [SOURCE_API](../SOURCE_API.md)。历史测试路径属于原 Web 工作区，仅作证据引用，当前验证见 [ACCEPTANCE](ACCEPTANCE.md)。
-
 # 浏览器原生行为与共享状态
+
+文中的 `apps/`、`packages/`、`scripts/` 均相对于 `clients/web/`。参见[插件协议](../SOURCE_API.md)和[验证方法](ACCEPTANCE.md)。
 
 页面导航、已提交搜索条件、source、scope、筛选和分页游标写入 URL。作品、章节和导航使用真实链接，保留前进/后退、刷新、新标签、中键和复制链接；滚动位置按完整 URL 保存。草稿、弹窗、视图偏好和未提交设置属于当前标签页。
 
@@ -14,4 +14,4 @@ SSE 读取 event 行到 eventType，使用全局 sequence 作为 Last-Event-ID�
 
 Server 会话失效保留当前 URL，通过实例凭据重新认证；站点 LOGIN_REQUIRED 不会误清实例会话。Cookie 轮换、退出和应用锁超时撤销媒体授权与活动 SSE；应用锁活动信号与后台快照/媒体进度分开。
 
-实际证据和剩余浏览器/站点限制见[验收边界](ACCEPTANCE.md)；CSS zoom 检查不等于操作系统原生缩放或实体读屏器验收。
+涉及浏览器或站点的行为按[验证方法](ACCEPTANCE.md)；CSS zoom 检查不等于操作系统原生缩放或实体读屏器验收。

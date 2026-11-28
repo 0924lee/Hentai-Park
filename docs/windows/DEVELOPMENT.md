@@ -14,9 +14,9 @@ Windows 原生客户端位于 `clients/windows`，采用 **.NET 10（C#）+ Wind
 | `clients/windows/scripts/` | 契约代码生成、共享资产同步（`sync-assets.mjs`）与八语言文案静态校验（`check-localizations.mjs`） |
 | `clients/windows/locales/` | Windows 桌面补充界面文案（八语言同步，与根 `assets/i18n/` 叠加生效） |
 | `clients/windows/src/Park.Core/` | 公共契约、领域模型、八语言国际化、12 领域 `AppSettings`、内容屏蔽匹配器、白名单 `Diagnostics` 与 `DesktopShutdown` |
-| `clients/windows/src/Park.Library/` | 对齐 Android Schema v7 的 SQLite WAL 书库、串行写入队列、进度合并、换源迁移、三级并发下载协调器与 `.parkbak` 流式备份互通 |
+| `clients/windows/src/Park.Library/` | 对齐 Android Schema v7 的 SQLite WAL 书库、串行写入队列、进度合并、换源迁移、三级并发下载协调器与 `.parkbak` 导入导出 |
 | `clients/windows/src/Park.Engine/` | 公网 IP/TLS SNI 校验网络栈、按源分区 Cookie、密码学与图片 AES-CBC 解密、WebView2 多 Profile 隔离宿主、无感验证交互与 `127.0.0.1` 流式媒体代理 |
-| `clients/windows/src/Park.App/` | WinUI 3 现代桌面界面（Mica Alt / Acrylic 暖调主题、沉浸标题栏、多标签与画中画、全品类浏览/阅读/播放/酒馆视图、Windows Hello 与防截屏桥接） |
+| `clients/windows/src/Park.App/` | WinUI 3 现代桌面界面（Mica Alt / Acrylic 暖调主题、沉浸标题栏、多标签与画中画、作品浏览、漫画与小说阅读、媒体播放；部分类型的详情入口仍待补齐、Windows Hello 与防截屏桥接） |
 
 ## 构建与检查
 
@@ -53,7 +53,8 @@ node 'clients/windows/scripts/package-release.mjs' package x64
 - **插件沙箱与多 Profile 隔离：** 每个插件运行于独立的离屏 InPrivate WebView2 实例与虚拟来源 `https://<source>.source.park.invalid/`，启用 `default-src 'none'` CSP 并拦截全部浏览器网络请求，仅通过受控 `postMessage` 访问归属锁定的 `Park.__native` 桥。站点验证/网页登录使用 `park_site_<key>`，网页视频使用一次性无痕 Profile，在线游戏使用加载前强校验名称的 `park_game_<sha256>` 持久 Profile。
 - **无感验证：** 共享 `AccessChallengeEngine` 在成年确认前提下处理声明式年龄门（含固定日期 `1999-12-31` 与精确问答），并通过离屏 `CoreWebView2CompositionController` 分发视图内指针点击处理可信验证框，不抢占系统鼠标焦点，不开放远程调试端口。
 - **网络、媒体代理与隐私：** 原生请求与 `127.0.0.1` 随机令牌媒体代理均强制校验公网 DNS 地址（含代理 fake-ip 段 `198.18.0.0/15`、`2001:2::/48`）与原域名 TLS 证书，跨源重定向自动剥离认证头且停止注入源 Cookie。酒馆 API 密钥经 Windows DPAPI 加密保存；防截屏使用 `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`；自动诊断严格执行字段与文案键白名单。
-- **数据与备份互通：** 默认数据位于 `%LOCALAPPDATA%\HentaiPark`（可执行文件同级存在 `portable.flag` 时使用 `./data`）。`park.db` 与 `.parkbak`（`version: 1`）保持与 Android 双向兼容合并；跨平台未知设置键原样保留，本机导出目录登记 `export_directories.json` 不进入备份。
+- **数据与备份互通：** 默认数据位于 `%LOCALAPPDATA%\HentaiPark`（可执行文件同级存在 `portable.flag` 时使用 `./data`）。修改 `.parkbak` v1 时，按[备份与恢复约定](../DEVELOPMENT.md#数据语义)分别验证 Windows 与 Android 的导入和导出，覆盖阅读标注、酒馆资源、可选站点会话及恢复中断。跨平台未知设置键原样保留，本机导出目录登记 `export_directories.json` 不进入备份。
+
 
 ## 测试与验证约束
 

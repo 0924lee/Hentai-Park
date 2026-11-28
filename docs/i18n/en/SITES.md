@@ -10,7 +10,7 @@ Reading, playback, comments, subscriptions and downloads vary by site. Check wha
 
 Update checks ask before removing withdrawn official plugins, their settings, login sessions and stored files. Downloaded content is retained, and personal plugins are unaffected.
 
-Enable **Remember filters** and apply your selection to reuse it the next time you open the same site search or feed. Dates include both endpoints and exclude works without a recognizable date. itch.io search can filter by author and genre. KUN Galgame search can filter by resource platform and language. Drag the E-Hentai minimum rating slider between 0 and 5 stars. The value beside it updates to two decimal places.
+Enable **Remember filters** and apply your selection to reuse it the next time you open the same site search or feed. Dates include both endpoints and exclude works without a recognizable date. itch.io search can filter by author and genre. KUN Galgame search can filter by resource platform and language. E-Hentai lets you filter by a minimum rating of 0–5 stars.
 
 On E-Hentai, nhentai, JM and WNACG, choose **Select tags** in the work details, select at least two tags, then search for works that have all of them. JM supports this for ordinary tags only.
 
@@ -73,9 +73,9 @@ Switch between JavBus and JavDB on the information page; ratings appear when sup
 
 ## Tavern conversations
 
-Browse Chub AI, Character Tavern and RisuRealm, or separately import PNG/JSON character cards, JSON lorebooks and conversation files exported by this app from Saved and conversations. Character Tavern supports sorting, included or excluded tags, token length, lorebook and original-content filters. RisuRealm uses only its public search pages and documented guest download API; it publishes no separate NSFW filter, so original adult markers are preserved.
+Get character cards and lorebooks from Chub AI, Character Tavern and RisuRealm. On the Tavern page you can also import PNG or JSON cards, JSON lorebooks and conversations exported by this app. Character Tavern supports sorting, included or excluded tags, token length, lorebook and original-content filters. RisuRealm uses only its public search pages and documented guest download API; it publishes no separate NSFW filter, so original adult markers are preserved.
 
-Create character cards and world books in the Tavern library, or edit imported resources. AI creation sends your description and the draft being revised to your selected model. Request further changes and review the draft before saving. Test world-book triggers with a sample message. Conversation controls let you edit story memory and inspect the latest prompt from the current visit. Drafts are saved on this device while you edit. Reopen the same resource version to resume. For a world book, you can generate an outline first, request entries in batches and choose which changes to apply. A trigger test shows matching keywords and why other entries were skipped.
+Create cards and lorebooks on the Tavern page using a description or structured fields. Use the library to edit imported resources and manage saved items. AI creation sends your description and the draft being revised to your selected model. Request further changes and review the draft before saving. Test world-book triggers with a sample message. Conversation controls let you edit story memory and inspect the latest prompt from the current visit. Drafts are saved on this device while you edit. Reopen the same resource version to resume. For a world book, you can generate an outline first, request entries in batches and choose which changes to apply. A trigger test shows matching keywords and why other entries were skipped.
 
 Choose a PNG portrait or revise one character field with AI. Import entries from another world book into your draft. The editor keeps the eight previous text revisions. Inspect changed fields, load a revision into the draft, then save. Conversations support speaker selection, tags, notes and story memory. Generating a summary sends messages and existing memory to the selected model. Apply the result to update memory.
 

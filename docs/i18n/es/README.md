@@ -7,26 +7,27 @@
 <p align="center">Explora doujinshi, anime para adultos, JAV, galerías, vídeos, novelas y juegos, y retoma lo que estabas viendo.</p>
 
 <p align="center">
-  <a href="https://github.com/drdon1234/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/drdon1234/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
+  <a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/twobirdsfly/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
   <img src="https://img.shields.io/badge/18%2B-Adult_content-C96442" alt="18+">
   <img src="https://img.shields.io/badge/Android_7.0%2B-333333" alt="Android 7.0+">
 </p>
 
-<p align="center"><a href="https://github.com/drdon1234/Hentai-Park/releases/latest">Descargar</a> · <a href="#screenshots">Demostración</a> · <a href="#features">Funciones</a> · <a href="#faq">Preguntas</a> · <a href="https://github.com/drdon1234/Hentai-Park/issues">Comentarios</a></p>
+<p align="center"><a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest">Descargar</a> · <a href="#screenshots">Demostración</a> · <a href="#features">Funciones</a> · <a href="#faq">Preguntas</a> · <a href="https://github.com/twobirdsfly/Hentai-Park/issues">Comentarios</a></p>
 
 > **18+** Solo para adultos y donde lo permita la ley local. El contenido procede de sitios externos; HentaiPark no lo aloja.
 
 ## Descarga y plataformas
 
-**[Descargar](https://github.com/drdon1234/Hentai-Park/releases/latest)**
+**[Descargar](https://github.com/twobirdsfly/Hentai-Park/releases/latest)**
 
-**Android 7.0+**
+**Para el uso diario, recomendamos la aplicación para teléfonos Android.** Solo en teléfonos Android se han probado en dispositivos reales las funciones, la interfaz y la experiencia de uso. En Windows e iOS aún faltan algunas funciones de Android.
 
-[Plataformas e instalación](../../PLATFORMS.md)
+- **Android 7.0+** — La mayoría de los teléfonos y tabletas Android usan `arm64-v8a`.
+- En Windows, elige el instalador o el ZIP portátil para x64 o ARM64 según tu dispositivo.
+- iOS requiere iOS 15 o posterior. Los archivos IPA deben firmarse antes de instalarlos; consulta las [diferencias entre plataformas](PLATFORMS.md#ios).
+- La versión web es una demo. Por ahora no la recomendamos como cliente principal de uso diario. Puedes [alojarla en tu servidor](../../../clients/web/DEPLOYMENT.md) para una persona. El acceso remoto requiere HTTPS y una credencial de la instancia. Los clientes no se sincronizan automáticamente.
 
-También puedes [alojar tu propia versión Web (Beta)](../../../clients/web/DEPLOYMENT.md) para navegadores de escritorio y móviles. Web sigue en fase beta y su experiencia continúa mejorando. Cada instancia es para una persona; el acceso remoto requiere HTTPS y una credencial de acceso. Web y Android mantienen datos separados, sin sincronización ni importación de copias entre plataformas.
-
-iOS requiere iOS 15 o posterior. Los archivos IPA deben firmarse antes de instalarlos; consulta las [diferencias entre plataformas](../../PLATFORMS.md#ios).
+[Plataformas e instalación](PLATFORMS.md)
 
 <a id="screenshots"></a>
 
@@ -67,7 +68,7 @@ Configura el acceso en Más → Sitios y el proxy en Más → Red cuando sea nec
 
 ## Limitaciones y preguntas
 
-La taberna requiere tu propio servicio de IA compatible con OpenAI. Los mensajes, ajustes del personaje, personaje del usuario y contenido coincidente de los libros se envían al servicio y pueden generar cargos. Consulta [Sitios y servicios](SITES.md) para las reglas e importación y exportación. Los recursos y conversaciones guardados se incluyen en copias sin cifrar; los ajustes de IA y las claves quedan excluidos.
+La taberna envía los mensajes, la definición del personaje, tu perfil de rol y las entradas pertinentes del libro de mundo al servicio compatible con OpenAI que elijas. Puede haber cargos. Las copias de la biblioteca no están cifradas y pueden incluir personajes y conversaciones. Los ajustes y las claves del modelo deben permanecer en el dispositivo. Las copias web actuales pueden incluir la configuración de conexión y, si las seleccionas, las claves de API del modelo. No compartas esos archivos. Consulta [la taberna y los libros de mundo](SITES.md).
 
 La lectura, reproducción, comentarios, suscripciones y descargas dependen de cada sitio. Consulta las opciones disponibles en la app. Las actualizaciones de sitios pueden exigir actualizar la app.
 
@@ -93,14 +94,14 @@ Usa Issues e indica versión, sitio y pasos. Oculta cuentas, cookies, tokens, co
 
 ## Star History
 
-<a href="https://www.star-history.com/#drdon1234/Hentai-Park&amp;Date">
+<a href="https://www.star-history.com/#twobirdsfly/Hentai-Park&amp;Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date&amp;theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
-    <img alt="Estrellas a lo largo del tiempo" src="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date&amp;theme=dark">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
+    <img alt="Estrellas a lo largo del tiempo" src="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
   </picture>
 </a>
 
 ---
 
-[AGPL-3.0 · Licencia](../../../LICENSE) · [Avisos de terceros](../../licenses/README.md) · [Plataformas](../../PLATFORMS.md)
+[AGPL-3.0 · Licencia](../../../LICENSE) · [Avisos de terceros](../../licenses/README.md) · [Plataformas](PLATFORMS.md)

@@ -7,26 +7,27 @@
 <p align="center">동인지, 성인 애니메이션, JAV, 화보, 영상, 소설과 게임을 둘러보고 보던 곳에서 이어 보세요.</p>
 
 <p align="center">
-  <a href="https://github.com/drdon1234/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/drdon1234/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
+  <a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/twobirdsfly/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
   <img src="https://img.shields.io/badge/18%2B-Adult_content-C96442" alt="18+">
   <img src="https://img.shields.io/badge/Android_7.0%2B-333333" alt="Android 7.0+">
 </p>
 
-<p align="center"><a href="https://github.com/drdon1234/Hentai-Park/releases/latest">다운로드</a> · <a href="#screenshots">제품 소개</a> · <a href="#features">기능</a> · <a href="#faq">FAQ</a> · <a href="https://github.com/drdon1234/Hentai-Park/issues">문제 제보</a></p>
+<p align="center"><a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest">다운로드</a> · <a href="#screenshots">제품 소개</a> · <a href="#features">기능</a> · <a href="#faq">FAQ</a> · <a href="https://github.com/twobirdsfly/Hentai-Park/issues">문제 제보</a></p>
 
 > **18+** 현지 법률이 허용하는 성인만 이용할 수 있습니다. 콘텐츠는 외부 사이트에서 제공하며 HentaiPark는 원본 콘텐츠를 호스팅하지 않습니다.
 
 ## 다운로드 및 플랫폼
 
-**[다운로드](https://github.com/drdon1234/Hentai-Park/releases/latest)**
+**[다운로드](https://github.com/twobirdsfly/Hentai-Park/releases/latest)**
 
-**Android 7.0+**
+**일상적으로 사용하려면 Android 스마트폰 앱을 권장합니다.** 현재 실제 기기에서 기능, 화면 구성, 조작 방식을 검증한 것은 Android 스마트폰 버전뿐입니다. Windows와 iOS 버전에는 Android의 일부 기능이 아직 없습니다.
 
-[플랫폼 및 설치 안내](../../PLATFORMS.md)
+- **Android 7.0+** — 대부분의 Android 휴대전화와 태블릿에서는 `arm64-v8a`를 선택하세요.
+- Windows에서는 기기에 맞는 x64 또는 ARM64 설치 파일이나 포터블 ZIP을 선택하세요.
+- iOS 15 이상을 지원합니다. IPA를 설치하려면 서명이 필요합니다. [플랫폼별 차이](PLATFORMS.md#ios)를 확인하세요.
+- Web 버전은 현재 체험용 데모입니다. 일상적으로 사용하는 주 클라이언트로는 권장하지 않습니다. [직접 호스팅](../../../clients/web/DEPLOYMENT.md)할 수 있으며 인스턴스 하나는 한 사람만 사용합니다. 원격 접속에는 HTTPS와 인스턴스 인증 정보가 필요합니다. 기기 간 자동 동기화는 지원하지 않습니다.
 
-데스크톱과 모바일 브라우저에서 사용할 수 있는 [Web 자체 호스팅(Beta)](../../../clients/web/DEPLOYMENT.md)도 지원합니다. Web은 아직 Beta 단계이며 사용 경험을 계속 개선하고 있습니다. 각 인스턴스는 1인용이며 원격 접속에는 HTTPS와 접속 인증 정보가 필요합니다. Web과 Android 데이터는 별도로 저장되며 플랫폼 간 동기화나 백업 가져오기는 지원하지 않습니다.
-
-iOS 15 이상을 지원합니다. IPA를 설치하려면 서명이 필요합니다. [플랫폼별 차이](../../PLATFORMS.md#ios)를 확인하세요.
+[플랫폼 및 설치 안내](PLATFORMS.md)
 
 <a id="screenshots"></a>
 
@@ -67,7 +68,7 @@ https://github.com/user-attachments/assets/d648927a-e4d6-48e8-b8c0-b77349ffd607
 
 ## 제한 사항 및 FAQ
 
-선술집에는 직접 설정한 OpenAI 호환 AI 서비스가 필요합니다. 메시지, 캐릭터 설정, 사용자 페르소나와 일치하는 세계관 내용이 서비스로 전송되며 비용이 발생할 수 있습니다. 지원 규칙과 가져오기·내보내기는 [사이트 및 서비스](SITES.md)를 확인하세요. 저장한 리소스와 대화는 암호화되지 않은 서재 백업에 포함되며 AI 설정과 키는 제외됩니다.
+선술집은 메시지, 캐릭터 설정, 사용자 페르소나 및 일치하는 세계관 책 항목을 선택한 OpenAI 호환 서비스로 전송하며 요금이 발생할 수 있습니다. 서재 백업은 암호화되지 않으며 저장한 캐릭터와 대화가 포함될 수 있습니다. 모델 설정과 키는 기기에만 보관하는 것이 원칙입니다. 현재 Web 백업에는 연결 설정이 포함될 수 있고, 모델 API 키를 선택하면 키도 저장됩니다. 이 파일을 공유하지 마세요. [선술집과 세계관 책](SITES.md)
 
 읽기, 재생, 댓글, 구독과 다운로드 지원은 사이트마다 다릅니다. 앱 내 표시를 확인하세요. 사이트 업데이트에 앱 업그레이드가 필요할 수 있습니다.
 
@@ -93,14 +94,14 @@ Issues에 앱 버전, 사이트와 재현 단계를 알려 주세요. 계정, Co
 
 ## Star History
 
-<a href="https://www.star-history.com/#drdon1234/Hentai-Park&amp;Date">
+<a href="https://www.star-history.com/#twobirdsfly/Hentai-Park&amp;Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date&amp;theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
-    <img alt="날짜별 Star 수" src="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date&amp;theme=dark">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
+    <img alt="날짜별 Star 수" src="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
   </picture>
 </a>
 
 ---
 
-[AGPL-3.0 · 라이선스](../../../LICENSE) · [제3자 고지](../../licenses/README.md) · [플랫폼](../../PLATFORMS.md)
+[AGPL-3.0 · 라이선스](../../../LICENSE) · [제3자 고지](../../licenses/README.md) · [플랫폼](PLATFORMS.md)

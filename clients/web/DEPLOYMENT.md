@@ -2,13 +2,13 @@
 
 [返回项目 README](../../README.md)
 
-Web 目前处于 **Beta 阶段**，使用体验仍在持续优化。将 HentaiPark 部署到自己的电脑或服务器后，即可通过桌面或手机浏览器使用。每个实例供一人使用，不提供独立的多用户账号；部分功能和站点支持可能继续调整。
+Web 演示版仅供试用，暂不建议作为日常使用的主客户端。将 HentaiPark 部署到自己的电脑或服务器后，即可通过桌面或手机浏览器使用。每个实例供一人使用，不提供独立的多用户账号；部分功能和站点支持可能继续调整。
 
 ## 使用 Docker 部署
 
 准备好以下环境：
 
-- 支持运行 Linux x86_64（amd64）容器的设备；当前镜像不提供 ARM 原生版本。
+- 能运行 Linux 容器的 amd64 或 arm64 设备。固定版本前核对该镜像标签支持的架构。
 - Docker 和 Compose v2。
 - 一个指向部署设备的域名，以及提供有效 HTTPS 证书的反向代理。
 
@@ -17,7 +17,7 @@ Web 目前处于 **Beta 阶段**，使用体验仍在持续优化。将 HentaiPa
 ### 1. 获取配置
 
 ```sh
-git clone https://github.com/drdon1234/Hentai-Park.git
+git clone https://github.com/twobirdsfly/Hentai-Park.git
 cd Hentai-Park
 cp clients/web/.env.example clients/web/.env
 ```
@@ -90,7 +90,7 @@ docker compose -f clients/web/compose.yaml start
 
 **不要删除数据卷，也不要用 `docker compose down -v` 停止或更新服务，这会删除保存的数据及下载文件。**
 
-Web 支持导出与导入兼容 Android 客户端的 `.parkbak` 压缩备份及 Web JSON 备份（不提供 Android 与 Web 之间的自动实时同步）。导出备份不包含已下载媒体文件；勾选站点账号、Cookie 或模型 API 密钥时，相关凭据以明文或压缩格式保存在备份文件中，请勿公开或分享。
+Web 可以导出和导入 Web JSON 或压缩的 `.parkbak` 备份。与 Android 交换时只转换部分书库记录；迁移后逐项核对，保留原备份。下载的媒体文件需单独保存。备份未加密：当前 Web 备份可包含模型连接配置；如果导出时选择了模型 API 密钥、站点账号或 Cookie，相应凭据也会保存在文件里。请勿公开或分享这些文件。
 
 迁移到其他设备时，先停止服务，再完整迁移原数据卷，并保留 `.env` 配置。仅复制项目文件不能迁移个人数据。
 

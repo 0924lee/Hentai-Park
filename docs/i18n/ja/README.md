@@ -7,26 +7,27 @@
 <p align="center">同人誌、成人アニメ、JAV、写真集、動画、小説、ゲームを横断して、お気に入りの続きを楽しめます。</p>
 
 <p align="center">
-  <a href="https://github.com/drdon1234/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/drdon1234/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
+  <a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/twobirdsfly/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
   <img src="https://img.shields.io/badge/18%2B-Adult_content-C96442" alt="18+">
   <img src="https://img.shields.io/badge/Android_7.0%2B-333333" alt="Android 7.0+">
 </p>
 
-<p align="center"><a href="https://github.com/drdon1234/Hentai-Park/releases/latest">ダウンロード</a> · <a href="#screenshots">紹介動画</a> · <a href="#features">機能</a> · <a href="#faq">FAQ</a> · <a href="https://github.com/drdon1234/Hentai-Park/issues">フィードバック</a></p>
+<p align="center"><a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest">ダウンロード</a> · <a href="#screenshots">紹介動画</a> · <a href="#features">機能</a> · <a href="#faq">FAQ</a> · <a href="https://github.com/twobirdsfly/Hentai-Park/issues">フィードバック</a></p>
 
 > **18+** 現地の法律で認められる成人のみ利用できます。コンテンツは第三者サイトから取得し、HentaiPark は配信元のコンテンツをホストしません。
 
 ## ダウンロードと対応環境
 
-**[ダウンロード](https://github.com/drdon1234/Hentai-Park/releases/latest)**
+**[ダウンロード](https://github.com/twobirdsfly/Hentai-Park/releases/latest)**
 
-**Android 7.0+**
+**普段使いには Android スマートフォン版をおすすめします。** 機能、画面表示、操作性を実機で検証したのは Android スマートフォン版のみです。Windows 版と iOS 版では、Android 版の一部機能がまだ使えません。
 
-[対応環境とインストール](../../PLATFORMS.md)
+- **Android 7.0+** — 多くの Android スマートフォンやタブレットでは `arm64-v8a` を選びます。
+- Windows では端末に合う x64 または ARM64 のインストーラー、あるいはポータブル ZIP を選んでください。
+- iOS 15 以降に対応しています。IPA のインストールには署名が必要です。[プラットフォームの違い](PLATFORMS.md#ios)をご確認ください。
+- Web 版は現在デモとして公開しています。日常的に使うメインのクライアントにはおすすめしません。[セルフホスト](../../../clients/web/DEPLOYMENT.md)で利用でき、1 つのインスタンスを使えるのは 1 人です。リモートアクセスには HTTPS と認証情報が必要です。端末間の自動同期はありません。
 
-デスクトップやモバイルのブラウザーから使える [Web のセルフホスト（Beta）](../../../clients/web/DEPLOYMENT.md)も利用できます。Web は Beta 段階で、使い勝手を引き続き改善しています。各インスタンスは1人用で、リモートアクセスには HTTPS とアクセス用の認証情報が必要です。Web と Android のデータは独立しており、相互の同期やバックアップの取り込みには対応していません。
-
-iOS 15 以降に対応しています。IPA のインストールには署名が必要です。[プラットフォームの違い](../../PLATFORMS.md#ios)をご確認ください。
+[対応環境とインストール](PLATFORMS.md)
 
 <a id="screenshots"></a>
 
@@ -67,7 +68,7 @@ https://github.com/user-attachments/assets/d648927a-e4d6-48e8-b8c0-b77349ffd607
 
 ## 制限と FAQ
 
-酒場には自分の OpenAI 互換 AI サービスが必要です。メッセージ、キャラクター設定、ユーザーペルソナと一致した世界設定をサービスへ送信し、料金が発生する場合があります。対応ルールと読み込み・書き出しは[サイトとサービス](SITES.md)をご覧ください。保存済みリソースと会話は暗号化されない書庫バックアップに含まれ、AI 設定とキーは含まれません。
+酒場では、メッセージ、キャラクター設定、ペルソナ、条件に一致した世界設定集の項目を指定の OpenAI 互換サービスに送信します。料金が発生する場合があります。書庫のバックアップは暗号化されず、保存したキャラクターや会話が含まれることがあります。モデル設定とキーは端末内に保持する設計ですが、現在の Web 版のバックアップには接続設定が含まれる場合があり、モデルの API キーを選択するとキーも保存されます。このファイルは共有しないでください。[酒場と世界設定集](SITES.md)
 
 閲覧、再生、コメント、購読、ダウンロードの対応はサイトごとに異なります。アプリ内の表示を確認してください。サイト更新にはアプリの更新が必要な場合があります。
 
@@ -93,14 +94,14 @@ Issues にバージョン、サイト、再現手順を記載してください�
 
 ## Star History
 
-<a href="https://www.star-history.com/#drdon1234/Hentai-Park&amp;Date">
+<a href="https://www.star-history.com/#twobirdsfly/Hentai-Park&amp;Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date&amp;theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
-    <img alt="日付ごとの Star 数" src="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date&amp;theme=dark">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
+    <img alt="日付ごとの Star 数" src="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
   </picture>
 </a>
 
 ---
 
-[AGPL-3.0 · ライセンス](../../../LICENSE) · [第三者表記](../../licenses/README.md) · [対応環境](../../PLATFORMS.md)
+[AGPL-3.0 · ライセンス](../../../LICENSE) · [第三者表記](../../licenses/README.md) · [対応環境](PLATFORMS.md)

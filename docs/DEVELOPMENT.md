@@ -41,7 +41,7 @@ flutter build apk --release --split-per-abi
 
 ### iOS 构建
 
-`ios/` 恢复自移除提交 `1788813c` 的父提交 `18cace11`，共用当前 `lib/` 和插件，而非回退业务源码。最低运行版本为 iOS 15；iOS 构建使用 Xcode 27.2 或更高版本的 SDK、CocoaPods 与 Python 3。Windows 只能做 Dart 和构建脚本检查，不能验证 Swift 编译或真机表现。
+iOS 工程与 Android 共用 Flutter 业务代码及站点插件。最低运行版本为 iOS 15；iOS 构建使用 Xcode 27.2 或更高版本的 SDK、CocoaPods 与 Python 3。Windows 只能做 Dart 和构建脚本检查，不能验证 Swift 编译或真机表现。
 
 ```sh
 flutter pub get
@@ -51,11 +51,15 @@ node tools/platform_build.mjs package ios arm64
 
 未签名包输出到 `test/distribution/`，文件名为 `HentaiPark-<版本>-<构建号>-ios-arm64-unsigned.ipa`，内部为 `Payload/Runner.app`；同时输出 SHA-256。签名导出使用 `flutter build ipa --release --export-options-plist=<导出配置>`，设置 `IOS_SIGNED=true` 后运行同一打包命令，收集唯一的已签名 IPA。应用图标由 `tools/generate_icons.py` 与 Android 资源同时生成。
 
+调整 iOS 启动图时，在 Xcode 的 Runner → Assets.xcassets → LaunchImage 中替换相应倍率的图片，并保留资源清单中的文件名。
+
 项目显式使用 CocoaPods；`Podfile` 调用 `tools/ios_webview.py`，仅对 `Flutter/ephemeral/ParkWebView/` 构建副本与 Pods 源引用做适配。它在 WKWebView 初始化前，用游戏作品摘要绑定 iOS 17 的独立 `WKWebsiteDataStore`；加载业务地址之前再次校验真实标识，不支持或绑定失败就拒绝加载。网页播放器使用非持久存储，同样在加载前校验；离开页面或切后台时暂停全部框架内的媒体。依赖结构变化会使构建失败，不静默降级到共享存储。Pub 缓存不变。Flash 的请求拦截仍只在 Android 实现。
 
 iOS 下载通过有限的 `beginBackgroundTask` 延长收尾时间，到期通知 Dart 取消任务并保留断点；不声明无限后台传输。订阅使用 `BGAppRefreshTask`：主引擎存在时在原生任务时限内暂时允许后台请求，等待订阅检查结束才报告完成，到期取消本次检查；无主引擎时启动 `subscriptionBackgroundMain`。前台初始化前等待后台取消、写盘和数据库关闭，避免并发写会话与配置。系统调度不保证频率；仍需真机验证冷启动、恢复、超时与强制退出行为。
 
 应用锁复用 `local_auth`，iOS 只遮盖任务快照，不宣称防截屏；系统通知使用 `flutter_local_notifications`，权限由明确用户操作请求。音声使用系统音频会话及锁屏播放控制；不向锁屏展示作品标题。权限说明包含八种界面语言，酒馆密钥通过钥匙串保存。iOS 不使用 Android 原生媒体封装，HLS 下载保留经校验的播放清单和分段。原生播放器只访问带随机令牌的本地媒体会话，ATS 的 HTTP 例外仅允许 `127.0.0.1`，远端 TLS 校验保持开启。
+
+标签译文的数据来源、许可、词包格式及重建步骤见[词包维护说明](TAG_TRANSLATIONS.md)。
 
 ## 项目结构
 
@@ -176,7 +180,7 @@ Flutter 不在 PATH 上时传入完整路径：`.\tools\check.ps1 -FlutterComman
 
 - 所有测试、复现脚本、夹具和测试产物统一放在仓库根目录的 `test/`，由 `.gitignore` 排除。
 - 公开内容只使用占位符和演示数据，不提交本机配置、签名私钥、真实账号或会话、用户备份、抓包及原始日志。站点会话提取过程与逆向调试记录不作为公开协议文档。反馈使用应用导出的脱敏报告；Git 忽略规则不能替代提交和发布附件检查。若凭据已公开，先撤销或轮换，再清理文件与历史引用。
-- 默认只运行与改动相关的测试。修复要有能复现原问题的针对性验证；完成说明附上新鲜的测试或实际请求证据，并写明没有验证到的部分。
+- 默认只运行与改动相关的测试。修复要有能复现原问题的针对性验证；记录本次运行的输入、结果及未验证范围。
 - 界面改动按[公共设计验收要求](DESIGN.md#设计验收边界)和目标平台准则，同时记录“正常屏＋正常字体”“窄屏＋大字体”两组视觉结果，注明尺寸、字体缩放、主题和关键状态；缺少任一组时不得声明视觉验收完成。Android 的具体组合见[安卓界面验收](design/ANDROID.md#安卓界面验收)。
 - 离线校验不能代替真实请求。修改插件后用共享运行时（见 SOURCE_API.md 的“在 Node 中试跑”）真实请求首页、分页、搜索、详情、封面解码，以及漫画章节或视频分集/媒体。
 
@@ -185,7 +189,7 @@ Flutter 不在 PATH 上时传入完整路径：`.\tools\check.ps1 -FlutterComman
 - 插件必须显式声明 `minAppVersion`，与官方清单一致；仅在使用了更高版本体能力时提高要求。协议为 `apiVersion: 2`，旧协议客户端会拒绝新版官方索引并保留已安装插件。自动提示将可直接更新与需先升级本体的插件分开计数；“不再提醒”按本体版本或插件标识与版本持久化，手动检查仍显示全部更新。
 - 插件版本与应用版本分开管理。修改插件脚本时同时提高插件版本并更新 `assets/sources/index.json`；不擅自提高应用版本。
 - 软件更新只以官方 GitHub `/releases/latest` 返回的稳定发布为最新版本，不从历史发布中按版本号取最大值。仅 latest 允许版本号低于已安装版本时提供更新，并在安装确认框中明确提示版本号回退；相同版本忽略构建号后不重复提示。发布页标签必须与返回的版本标签一致。Android 覆盖安装仍要求安装包的 versionCode 高于已安装包，版本号回退不能绕过系统限制。
-- 应用版本只取 pubspec.yaml。正式发布通过 GitHub Actions 的标签或明确启用的手动发布，Android 分发使用正式证书；日常编译不要求商业签名。
+- 原生客户端发布版本取自 `pubspec.yaml`，Web 镜像版本取自 `clients/web/package.json`。正式发布通过 GitHub Actions 的标签或明确启用的手动发布，Android 分发使用正式证书；日常编译不要求商业签名。
 - 官方插件撤回仅由四个分发频道完整且有效的索引共同判定；缺失频道或无效条目不能触发撤回。更新检查先确认删除撤回插件，再提示版本更新；删除清理脚本、站点配置、私有状态、Cookie 与词包，不修改书库、阅读进度及下载内容。个人安装来源不参与撤回。启动同步不静默删除撤回插件，已确认撤回的内置插件不自动重装。
 - 站点运行时及浏览器就绪等待的超时只累计前台运行时间。后台切换影响连接时，缓冲只读请求可在前台恢复后额外重试一次；GET/HEAD 不携带请求体，POST 必须显式声明只读。HTTP 408、500、502、503、504 及瞬时连接失败对安全读取最多额外重试两次，认证失败、其他 HTTP 状态、写操作及用户取消不重放；后台切换恢复额外最多一次。播放媒体读取同样有限重试，播放会话的分片退避和播放器初始化按窗口可见时间计时（Android 分屏失焦也计入），后台下载与录制则继续有界重试；重试耗尽时正常报告。退出、配置变更和取消语义保持有效。
 - 官方插件源码与唯一清单均在 `main` 维护。`.github/workflows/publish-sources.yml` 分别发布到 `sources`、`reverse-search` 和 `metadata` 分支：资源站点、独立反搜和独立资料插件分别进入对应频道，排行榜与作品资料统一在 `metadata` 发布；资源站点附带排行榜或反搜能力仍在 `sources`。三个分支只保留固定源码提交地址与摘要的索引，共用版本检查和用户确认更新流程。资料插件不进入片源聚合搜索、收藏、下载或播放链路，解析实现留在插件中，应用负责校验结构、渲染资料与调用外部磁链应用。标签翻译继续通过 `tag-translations` 独立发布，合计四个发布渠道，流程见 SOURCE_API.md 的“发布”。
@@ -230,7 +234,7 @@ GitHub Release 正文就是应用内“发现软件新版本”对话框里的�
 - 小节只用上面五个三级标题并按此顺序，没有内容的小节省略。新增站点写在“新功能”；“插件更新”只列已有插件的新版本及其变化，不与其他小节重复。条目以 `- ` 开头、一条一行；不用表格、链接、行内代码、代码块、粗体、分隔线或多级列表，应用按纯文本显示。
 - 发布标题统一为 `HentaiPark vX.Y.Z`，不加副标题。
 - 只写用户需要关心的内容：功能、体验、修复和需要用户操作的事项。不写实现细节、测试与验证数量、构建号、签名、内部重构、APK 架构选择（见 README 的“下载”）或泛泛的提醒（例如“部分站点可能需要 VPN”）。
-- 修改格式时同步 `notesFor`、本节以及 `AGENTS.md` 的发布约束，并按新格式重写全部历史 Release 正文。
+- 修改解析器时验证现有发布正文。发布格式迁移须同步修订本节、解析器及全部历史 Release 正文；实际改写远端历史公告需维护者单独授权。
 
 ### 许可
 
@@ -352,4 +356,4 @@ Web 工程位于 `clients/web`，共用根 `assets/sources` 与 `assets/runtime`
 
 ## Windows 客户端
 
-Windows 原生桌面工程（WinUI 3 / .NET）位于 `clients/windows`，同样直接复用根 `assets/sources`、`assets/runtime`、`assets/public-contract.json` 与 `assets/i18n`，并与 Android 保持 SQLite 表结构及 `.parkbak` 备份互通。构建流程、模块职责、WebView2 隔离策略与验证边界见 [Windows 开发说明](windows/DEVELOPMENT.md)；桌面视觉与交互规范见 [Windows 设计准则](design/WINDOWS.md)。
+Windows 原生桌面工程（WinUI 3 / .NET）位于 `clients/windows`，同样直接复用根 `assets/sources`、`assets/runtime`、`assets/public-contract.json` 与 `assets/i18n`。Windows 与 Android 共享书库和备份格式约定，分区范围与恢复要求见[数据语义](#数据语义)。构建流程、模块职责、WebView2 隔离策略与验证边界见 [Windows 开发说明](windows/DEVELOPMENT.md)；桌面视觉与交互规范见 [Windows 设计准则](design/WINDOWS.md)。

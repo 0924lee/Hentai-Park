@@ -7,26 +7,27 @@
 <p align="center">汇聚本子、里番、JAV、写真、视频、小说与游戏，跨站检索与内容管理贯穿阅读、观看和收藏。</p>
 
 <p align="center">
-  <a href="https://github.com/drdon1234/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/drdon1234/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
+  <a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/twobirdsfly/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
   <img src="https://img.shields.io/badge/18%2B-Adult_content-C96442" alt="18+">
   <img src="https://img.shields.io/badge/Android_7.0%2B-333333" alt="Android 7.0+">
 </p>
 
-<p align="center"><a href="https://github.com/drdon1234/Hentai-Park/releases/latest">下载</a> · <a href="#screenshots">产品演示</a> · <a href="#features">功能</a> · <a href="#faq">常见问题</a> · <a href="https://github.com/drdon1234/Hentai-Park/issues">反馈</a></p>
+<p align="center"><a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest">下载</a> · <a href="#screenshots">产品演示</a> · <a href="#features">功能</a> · <a href="#faq">常见问题</a> · <a href="https://github.com/twobirdsfly/Hentai-Park/issues">反馈</a></p>
 
 > **18+** 仅限成年人在当地法律允许的范围内使用。内容来自第三方站点；HentaiPark 不托管原站内容。
 
 ## 下载与平台
 
-**[下载](https://github.com/drdon1234/Hentai-Park/releases/latest)**
+**[下载](https://github.com/twobirdsfly/Hentai-Park/releases/latest)**
 
-支持 **Android 7.0+**。多数手机和平板选择 `arm64-v8a`。
+**日常使用推荐 Android 手机版。** 目前仅 Android 手机版的功能、界面显示和交互体验经过实机测试。Windows 和 iOS 版尚未具备 Android 版的全部功能。
+
+- **Android 7.0+** — 多数 Android 手机和平板选择 `arm64-v8a`。
+- Windows 提供 x64 和 ARM64 安装程序与便携 ZIP。
+- iOS 支持 iOS 15 及以上系统，IPA 安装前需要签名，功能差异见[平台说明](docs/PLATFORMS.md#ios)。
+- Web 演示版仅供试用，暂不建议作为日常使用的主客户端。可[自行部署](clients/web/DEPLOYMENT.md)，每个实例供一人使用，远程访问需要 HTTPS 和实例凭据。各端没有自动同步。
 
 [平台说明与安装方法](docs/PLATFORMS.md)
-
-也可[自托管 Web（Beta）](clients/web/DEPLOYMENT.md)，通过桌面或手机浏览器使用。Web 仍在 Beta 阶段，使用体验持续优化。每个实例供一人使用；远程访问需要 HTTPS 和访问凭据。Web 与 Android 数据独立，暂不支持跨端同步或互导备份。
-
-iOS 支持 iOS 15 及以上系统，IPA 安装前需要签名，功能差异见[平台说明](docs/PLATFORMS.md#ios)。
 
 <a id="screenshots"></a>
 
@@ -67,7 +68,7 @@ https://github.com/user-attachments/assets/165f1524-9084-4437-bebb-fa9e23ebd316
 
 ## 必要限制与常见问题
 
-酒馆需要自行配置兼容 OpenAI 的 AI 服务；消息、角色设定、用户人格与匹配的世界书内容会发送给所选服务，可能产生费用。支持的世界书规则与导入导出方式见[站点与服务](docs/SITES.md)。已保存资源与会话进入未加密书库备份，AI 服务配置和密钥不进入备份。
+酒馆会把消息、角色设定、用户人格及匹配的世界书内容发送给所选的 OpenAI 兼容服务，可能产生费用。书库备份未加密，可含已保存的角色和会话。模型配置与密钥应留在本机；当前 Web 备份可包含连接配置，若勾选模型 API 密钥也会包含密钥。请勿分享这类文件。参见[酒馆与世界书](docs/SITES.md)。
 
 不同站点提供的阅读、播放、评论、订阅和下载能力各不相同，以应用内实际显示为准。站点更新可能要求先升级应用。
 
@@ -93,11 +94,11 @@ https://github.com/user-attachments/assets/165f1524-9084-4437-bebb-fa9e23ebd316
 
 ## Star History
 
-<a href="https://www.star-history.com/#drdon1234/Hentai-Park&amp;Date">
+<a href="https://www.star-history.com/#twobirdsfly/Hentai-Park&amp;Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date&amp;theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
-    <img alt="Star 数量随日期变化" src="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date&amp;theme=dark">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
+    <img alt="Star 数量随日期变化" src="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
   </picture>
 </a>
 

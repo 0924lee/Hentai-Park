@@ -1,8 +1,8 @@
-> 路径约定：本文 `apps/`、`packages/`、`scripts/` 相对 `clients/web`；共享插件协议为 [SOURCE_API](../SOURCE_API.md)。历史测试路径属于原 Web 工作区，仅作证据引用，当前验证见 [ACCEPTANCE](ACCEPTANCE.md)。
+# Web 领域数据模型
 
-# Web 领域数据模型（CORE-003）
+文中的 `apps/`、`packages/`、`scripts/` 均相对于 `clients/web/`。参见[插件协议](../SOURCE_API.md)和[验证方法](ACCEPTANCE.md)。
 
-## SQLite 实现（DATA-001）
+## SQLite 表与迁移
 
 Web API 使用 Node.js `node:sqlite` 的 `DatabaseSync`。生产入口 `scripts/runtime.mjs` 以 `DATA_DIR/web.sqlite` 为默认数据库，`DATA_DIR` 默认指向仓库的 `data/`，`WEB_DB_PATH` 可显式覆盖。连接初始化固定执行 WAL、5 秒 busy timeout、foreign keys 和 synchronous=NORMAL；当前 `PRAGMA user_version` 为 15。启动时所有待执行迁移在同一个 `BEGIN IMMEDIATE` 事务中完成，失败回滚整批并关闭连接；未知高版本拒绝启动。运行时每 6 小时执行 `pruneMaintenance()` 清理过期的 `domain_events`、`event_outbox`、`idempotency_records` 与 `subscription_checks`。
 
@@ -95,17 +95,17 @@ queued/running/paused/failed --cancel--> cancelling --cancelled--> cancelled
 
 ## 可重复验证
 
-历史领域测试编译领域包并运行行为测试，临时目录由根目录 `/test/` 忽略规则保护。包的 scripts 目前只提供 typecheck，不提供不存在的 package test 入口。正式构建使用 `pnpm build`，类型检查使用 `pnpm typecheck`；两者都不能替代领域行为与集成功能验证。
+从 `clients/web/` 运行 `pnpm typecheck` 和 `pnpm build`。涉及持久化的改动还需在独立数据目录中重启服务，核对恢复后的记录。
 
-## DATA-004/005 服务约束
+## 下载、订阅和会话的一致性
 
 下载控制只允许冻结状态机定义的迁移，暂停、恢复、重试、取消和删除意图均使用 `operation + requestKey` 幂等记录；worker 扫描不会执行 `paused` 任务，`cancelling` 任务在安全点收敛为 `cancelled`。删除意图在文件删除与任务清理完成后才标记完成，重启时可继续处理。
 
 订阅检查依据明确的 baseline 标记决定首次检查，不能用 seen 条目是否非空推断。后续新内容才写入 `subscription_events`，检查本身另发已有类型的状态事件。事件已读使用实例共享的 `event_read_states(eventId)` 唯一键，多标签通过 SSE 同步；重复标记不产生第二条状态或重复事件。软删除订阅保留历史事件，禁用状态不参与调度；重新创建相同目标时重新建立基线。
 
-Server 会话使用 `HttpOnly; Secure; SameSite=Strict` 会话 Cookie 与独立 CSRF Cookie；写请求检查 Origin、CSRF 和进程级速率窗口。设置保存使用单调版本号，年龄确认、应用锁和锁定超时在 API 边界校验。备份导入在事务 savepoint 中合并，任意记录失败会回滚整个导入。诊断不包含 Cookie、Token、签名 URL 和私有内容；默认备份同样排除凭据，显式 accounts/cookies 分区才包含用户选择的持久敏感数据。
+Server 会话使用 `HttpOnly; Secure; SameSite=Strict` 会话 Cookie 与独立 CSRF Cookie；写请求检查 Origin、CSRF 和进程级速率窗口。设置保存使用单调版本号，年龄确认、应用锁和锁定超时在 API 边界校验。备份导入在事务 savepoint 中合并，任意记录失败会回滚整个导入。诊断不包含 Cookie、Token、签名 URL 和私有内容。导出站点账号和 Cookie 需要用户显式选择对应分区。
 
-## DATA-006/007 适配与恢复
+## 插件宿主与任务恢复
 
 SourceHost 适配器只发送稳定的 `source + workId + chapterId + variant + resourceKey` 或 `source + dimension + target` 身份；响应会再次校验身份。网络、超时和宿主不可用错误可重试，认证/验证/协议/身份错误为永久失败。没有 SourceHost 时 API 返回稳定的不可用错误，不伪造成功结果。
 
@@ -117,17 +117,17 @@ worker 停止时先停止新扫描并取消活动调用，等待有超时与信�
 
 导入先严格校验全部结构，再在同一 savepoint 中按稳定身份合并。缺失外键、未知字段、临时授权、签名 URL 或任意本地 path 都不能静默跳过。已有较新的阅读进度和未选中的本地数据保留；恢复的源注册保持禁用，只有可信安装的插件可运行。JSON 下载分区不含真实文件、租约和活跃检查点，恢复后明确标记 `BACKUP_FILES_NOT_INCLUDED`，不能宣称离线文件已经恢复。包含文件与插件私有状态的实例搬迁须迁移完整持久化目录，并停止写入后复制 SQLite 及其必要状态；不导入移动端资产。
 
-## 集成验证证据边界
+## 持久化与恢复验证
 
-`test/int-worker.mjs`、`test/int-worker-process.mjs`、`test/int-worker-encrypted-image.mjs`、`test/int-worker-data-root.mjs` 覆盖真实 HTTP 文件字节、持久化重开、进程强杀恢复、租约、图片解密与物理根迁移；`test/int-backup.mjs` 覆盖数据库往返和导入失败回滚。这些受忽略目录保护的专项证据不能替代外部站点账号、Docker 平台及全部产品功能的最终验收，最终结论以[验收边界](ACCEPTANCE.md) 为准。
+验证时分别检查 HTTP 文件内容、服务重启后的持久化、工作进程意外退出、租约、图片解码和数据目录迁移。备份需核对往返恢复及失败回滚。记录方法见[Web 验证方法](ACCEPTANCE.md)。
 
 
-## 迁移10至15
+## 数据库迁移 10 至 15
 
-迁移10新增小说UTF-16位置、小说笔记、分类排序、作品真实内容更新时间、订阅跨批扫描/内容关联及词包/酒馆持久化；将旧viewer/tab任一已读合并为eventId单事实。迁移11新增有限直播录制参数和反搜结果历史；迁移12新增用户显式保存的私有查询图，迁移13保存酒馆会话的非秘密设置；迁移14新增独立模型连接及世界书术语包；迁移15新增 `download_files.sha256`、`subscriptions.label`、`subscription_events.post_snapshot_json` 以及高频查询复合索引。下载实时速率与字节遥测通过内存态 `download.telemetry` SSE 通道按 1Hz 推送，不写入持久化 `domain_events`。备份除原生 `hentai-park-web-backup` JSON 外，支持与 Android 客户端双向互通的 `.parkbak` Gzip 归档导出与导入。旧迁移历史保持，未知高版本仍拒绝。
+迁移10新增小说UTF-16位置、小说笔记、分类排序、作品真实内容更新时间、订阅跨批扫描/内容关联及词包/酒馆持久化；将旧viewer/tab任一已读合并为eventId单事实。迁移11新增有限直播录制参数和反搜结果历史；迁移12新增用户显式保存的私有查询图，迁移13保存酒馆会话的非秘密设置；迁移14新增独立模型连接及世界书术语包；迁移15新增 `download_files.sha256`、`subscriptions.label`、`subscription_events.post_snapshot_json` 以及高频查询复合索引。下载实时速率与字节遥测通过内存态 `download.telemetry` SSE 通道按 1Hz 推送，不写入持久化 `domain_events`。备份除原生 `hentai-park-web-backup` JSON 外，支持读写 `.parkbak` Gzip 归档；与 Android 交换时仅映射部分分区。旧迁移历史保持，未知高版本仍拒绝。
 
 漫画同章节版本下合并最大页码，非法页码拒绝；视频允许有效回看；小说以服务器实际正文长度约束UTF-16偏移。作品抓取时间和contentUpdatedAt分开，首次完整目录建立基线不当作新章节更新。
 
 下载metadata保留kind/format/transform，本地hash校验、完整资源计划指纹、插件内容身份和账号上下文共同决定续取。实际计划变化或本地损坏时重取未完成资产；不能据同URL推断远站内容永远不变。已完成任务不因远站重解析而删除。离线访问不依赖远站或临时授权，仍受本机实例会话与真实路径/大小校验约束。
 
-私有Host文件是当前账号、Cookie和源设置事实；SQL中的source_accounts/source_settings是一次性待导入队列。导出不写镜像，持久失败保留队列，恢复普通源设置保留未导出的密码、账号和Cookie。普通备份不含下载文件，恢复下载元数据明确不可恢复，不假装文件存在。标签词包独立导入导出，临时媒体/附件缓存不混入业务备份；世界书术语包按原schema2完整放入默认备份。模型连接的非秘密设置默认导出，API密钥只有显式选择敏感分区才导出；目标实例以自己的AES-GCM密钥重新加密，绑定endpoint，普通恢复不覆盖未导出的私密列。备份专用导入/预览接口上限128MiB，导出使用紧凑JSON并预留封装空间；超过上限明确要求按分区分别导出，不产生无法重新导入的成功假象。
+私有Host文件是当前账号、Cookie和源设置事实；SQL中的source_accounts/source_settings是一次性待导入队列。导出不写镜像，持久失败保留队列，恢复普通源设置保留未导出的密码、账号和Cookie。普通备份不含下载文件，恢复下载元数据明确不可恢复，并提示文件缺失。标签词包独立导入导出，临时媒体/附件缓存不混入业务备份；世界书术语包按原schema2完整放入默认备份。按[备份契约](../DEVELOPMENT.md#数据语义)，模型服务配置与 API 密钥应留在本机。验证 JSON 和解压后的 `.parkbak` 时，也要核对内嵌的 Web 数据。备份专用导入/预览接口上限128MiB，导出使用紧凑JSON并预留封装空间；超过上限明确要求按分区分别导出，确保导出文件可重新导入。

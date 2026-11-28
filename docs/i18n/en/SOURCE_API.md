@@ -106,6 +106,27 @@ Park.register({
 
 Capabilities are exported by the runtime from the methods a plugin implements; don't write them by hand.
 
+### Reverse image search
+
+Implement `reverseSearch(image)` to receive a re-encoded PNG only after the user selects a service and starts a search. A search-only plugin has no feed or work details. Set `reverseSearchCategory` independently of the work category. Return candidates with a title and at least one of `keyword` or `url`. Keep the service’s scores and distinct matches. The limit is 1,000 candidates; do not silently truncate or turn a parse failure into an empty result.
+
+`reverseSearchCategory: general | gallery | anime | jav` · `{base64, mimeType: "image/png"}` (≤ 1,800,000 B)
+
+The first view shows up to 20 candidates. `reverseSearchMore(continuation)` resolves the remaining matches on demand. Keep continuation data in memory for this query. For browser uploads, `reverseSearchResult(page)` parses the result in the same site session. Only declared HTTPS domains on port 443 are allowed. Never persist uploaded images, responses or credentials, or write them to logs.
+
+```js
+return { browser: {
+  url: 'https://example.org/',
+  uploadUrl: 'https://example.org/upload', fileField: 'image',
+  resultPath: '/search', resultQuery: 'session',
+  resultParams: { mode: 'exact' },
+  resultSelector: '#results a',
+  emptySelector: '#results', emptyText: 'No results found',
+} };
+```
+
+[`reverseSearchResult(page)` · `resultParams` · `images` · `details`](../../SOURCE_API.md#图片反搜)
+
 ### Type and category
 
 `type` decides how works are read, played or treated as game resources; `category` decides where the site appears on Discover, in site management and in search. Unknown or missing categories go to "Other". New sites must declare their type, category and capabilities accurately.
@@ -290,6 +311,8 @@ Directory sources use `type: 'voice', category: 'asmr'`; video sources may use `
 
 Details may provide `voiceRoot: {id, name, type}`. `voiceDirectory(workId, directoryId, {page})` returns `{items: [node], hasNext}`; node types are `directory`, `audio`, `video`, `subtitle`, `image`, `script`, and `other`. `voiceResource(workId, nodeId)` returns `{url, format}` and `videos(workId, nodeId)` resolves a track, subject to media permissions. A subtitle may carry `subtitleLanguage: 'zh'` when the source identifies its language. Audio and video nodes may declare `subtitleIds: [id]` for source-provided associations: at most 50 unique, non-empty stable IDs. Only subtitles in the same folder are accepted; same-named LRC, VTT and SRT files are also paired. Single-track details may declare source-provided subtitles as `voiceSubtitles: {episodeId: [subtitleId]}`; the default single-track episode is `_`. Each list contains at most 50 unique, non-empty stable IDs without URLs and requires `voiceResource(workId, subtitleId)`. Images and TXT scripts can be viewed. Audio supports downloading whole works, folders or files with associated subtitles after all directory pages are read; offline manifests store stable IDs and relative local paths instead of transient media URLs. `Park.createVoiceArchive` implements public read-only AList directories. Only same-origin, explicitly `readOnly: true` query POSTs can use the automatic browser fallback; writes and binary bodies cannot. Neither extension nor an incomplete directory proves a language or media form.
 
+`voiceNodeType` identifies archive entries; `languageRoots` and `subtitleRoots` describe language explicitly identified by the site.
+
 Loaded tracks remain playable while a directory is incomplete or a later page fails. The playlist and subtitle associations use the sibling nodes loaded when playback starts; a partial directory must not be marked complete.
 
 ## Methods
@@ -317,7 +340,17 @@ The optional second argument `context.dictionary` provides local dictionary cand
 
 Implement `searchSuggestions(keyword, context = {})` to export `capabilities.searchSuggestions`. Return up to twenty `[{keyword, label, subtitle}]` entries. Each `keyword` is a complete query preserving other typed terms. Emit category prefixes only when supported: E-Hentai and nhentai retain namespaces; other sites use their native keywords. Load after typing pauses, cancel on clear, submit or disposal, and let normal search continue on failure. Cross-site suggestions use selected sites only, show the source and open that site’s search. Do not request during IME composition.
 
+### Site interactions, related works and shared links
+
+`interaction(workId, {})` reads the signed-in user’s state. Write only the action the user chose, verify it on the server and return `LOGIN_REQUIRED` for an expired session. Likes and bookmarks are booleans; `canUnset: false` marks a one-way action. Personal ratings use half-star steps from 0.5 to 5; return `null` if unknown. Local library favorites are independent.
+
+`interaction(workId, {type, value}) → [{type, value, canUnset?}]` · `type: like | favorite | rating`
+
+`detail.relatedSections` groups recommendations by their actual relationship. `related(workId, {page, cursor})` returns a `WorkPage`; omit credentials from cursors. Use `resolveLink(id)` only for a declared site share link and return the canonical work ID.
+
 ### Lists: `feed` / `search`
+
+Use the publisher’s `coverImages` when a post has no standard cover. `authorSearch` accepts a search query or a verified author URL.
 
 ```js
 {
@@ -434,6 +467,8 @@ async resolveGameResource(workId, resourceId, channelId) {
 
 ### Subscriptions: `subscription`
 
+`joinedCreators` distinguishes followed creators; set `queryApplied` only after the site has run the query.
+
 Subscription plugins (following channels or creators) declare a `subscription` object; the runtime exports `capabilities.subscription` when both `normalize` and `posts` exist, and the site appears under Discover → Subscriptions. Plugins that also declare `feeds` appear in the normal categories too.
 
 ```js
@@ -507,7 +542,9 @@ Global helpers:
 | `Park.utils.mapLimit(items, n, fn)` / `lruMap(n)` / `parseCount('1.2万')` / `formatDate(ts)` | `mapLimit` requires a positive safe integer concurrency; `lruMap` requires a nonnegative safe integer capacity, and zero capacity retains no entries. Invalid values throw. The other helpers convert counts and dates. |
 | `Park.error(code, message, extra?)` | creates an error with a code, see "Error codes" |
 
-`Park.crypto.aesGcmDecrypt(ciphertext, key, iv)` takes hexadecimal ciphertext (including its final 16-byte authentication tag, at most 4096 bytes), a 16/24/32-byte key and a 12-byte IV, and returns plaintext bytes. Failed authentication throws without returning unauthenticated plaintext.
+`Park.crypto.aesGcmEncrypt(plaintext, key, iv, aad)` / `Park.crypto.aesGcmDecrypt(ciphertext, key, iv, aad)`
+
+The AES-GCM helpers accept hex input, 16/24/32-byte keys, a 12-byte IV and optional hex AAD (up to 4096 bytes). Use a fresh secure random IV for each encryption. Plaintext is limited to 4080 bytes; ciphertext includes a 16-byte authentication tag. Authentication failure throws.
 
 ### `http.request(opts)`
 
@@ -651,7 +688,7 @@ return { url: "https://player.example.com/watch/1", navigationDomains: ["player.
 
 ## Rankings and separate distribution
 
-`rankings` declares boards with `key`, `label`, `category`, `metric` and `options`. A ranking-only plugin sets `rankingOnly: true` and declares no `feeds`. `ranking(board, {page, offset, cursor, options})` returns a work page; each item includes `id`, original `rank`, `title`, `cover`, optional `keyword`, `subtitle` and an HTTPS product `url`. Preserve tied ranks. An existing source may declare `feed` on its board: options are inherited when omitted, and the runtime reuses `feed()` while retaining work fields and adding `workId` and any missing rank. Those entries open work details; commercial entries search the declared category.
+`rankings` declares boards with `key`, `label`, `category`, `metric` and `options`. Official ranking and metadata plugins use `metadataOnly: true`; `rankingOptions(board)` supplies dynamic options. `ranking(board, {page, offset, cursor, options})` returns a work page; each item includes `id`, original `rank`, `title`, `cover`, optional `keyword`, `subtitle` and an HTTPS product `url`. Preserve tied ranks. An existing source may declare `feed` on its board: options are inherited when omitted, and the runtime reuses `feed()` while retaining work fields and adding `workId` and any missing rank. Those entries open work details; commercial entries search the declared category.
 
 Source scripts and the single catalog stay on `main`. The `sources`, `reverse-search` and `metadata` branches distribute resource, reverse-search-only and information-only plugins respectively. Rankings and work information share `metadata`; the standalone rankings channel is retired. Each branch stores an index with immutable source URLs and SHA-256. The app reads all three independently, rejects mismatched channel markers and duplicate keys, and asks for confirmation before updates. Tag translations use `tag-translations`.
 

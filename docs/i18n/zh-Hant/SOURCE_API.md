@@ -106,6 +106,27 @@ Park.register({
 
 能力（`capabilities`）由執行時根據實現了哪些方法自動匯出，外掛不手寫。
 
+### 圖片反搜
+
+實作 `reverseSearch(image)`；只有使用者選擇服務並開始搜尋後，才傳入重新編碼的 PNG。獨立反搜插件不宣告首頁或作品詳情。`reverseSearchCategory` 與作品分類無關。每筆結果須有標題，且至少提供 `keyword` 或 `url`。保留原站分數與不同候選；最多 1000 筆，超限或解析失敗須回報錯誤。
+
+`reverseSearchCategory: general | gallery | anime | jav` · `{base64, mimeType: "image/png"}` (≤ 1,800,000 B)
+
+初次最多顯示 20 筆。`reverseSearchMore(continuation)` 依需要解析其餘候選，續載資料僅留在本次查詢的記憶體。瀏覽器上傳由 `reverseSearchResult(page)` 解析同一站點工作階段的結果；只允許已宣告網域、HTTPS 和 443 埠。插件不得保存上傳圖片、回應或憑證，也不得寫入日誌。
+
+```js
+return { browser: {
+  url: 'https://example.org/',
+  uploadUrl: 'https://example.org/upload', fileField: 'image',
+  resultPath: '/search', resultQuery: 'session',
+  resultParams: { mode: 'exact' },
+  resultSelector: '#results a',
+  emptySelector: '#results', emptyText: 'No results found',
+} };
+```
+
+[`reverseSearchResult(page)` · `resultParams` · `images` · `details`](../../SOURCE_API.md#图片反搜)
+
 ### 型別與分類
 
 `type` 決定閱讀、播放或遊戲資源行為，`category` 決定發現頁、站點管理與搜尋中的分組；未知或未宣告的分類歸入「其他」。新增站點必須準確宣告型別、分類和能力。
@@ -279,6 +300,8 @@ account: {
 
 詳情可提供 `voiceRoot: {id, name, type}`；`voiceDirectory(workId, directoryId, {page})` 回傳 `{items: [node], hasNext}`，節點類型為 `directory`、`audio`、`video`、`subtitle`、`image`、`script` 或 `other`。`voiceResource(workId, nodeId)` 回傳 `{url, format}`，`videos(workId, nodeId)` 解析曲目，均受媒體權限約束。字幕可提供來源明確標註的 `subtitleLanguage: 'zh'`；音視訊節點可用 `subtitleIds: [id]` 宣告來源明確關聯的字幕，最多 50 個非空、互不重複的穩定 ID；應用僅接受同目錄字幕，並補充配對同名 LRC、VTT、SRT。單曲詳情亦可用 `voiceSubtitles: {episodeId: [subtitleId]}` 宣告來源明確關聯的字幕，預設單曲 ID 為 `_`；每組最多 50 個非空、不重複且不含 URL 的穩定字幕 ID，並須實作 `voiceResource(workId, subtitleId)`。圖片與 TXT 台本可查看。音聲支援整部作品、資料夾或檔案下載，讀取完整分頁並保存關聯字幕；離線清單只保存穩定 ID 與本地相對路徑，不保存臨時媒體網址。`Park.createVoiceArchive` 提供公開 AList 只讀目錄的共用實作；同源唯讀 POST 明確宣告 `readOnly: true` 才能在自動模式回退瀏覽器，寫入和二進位請求不得回退。
 
+`voiceNodeType` 表示目錄項目類型，`languageRoots` 和 `subtitleRoots` 標示原站明列的語言。
+
 目錄尚未載入完整或後續分頁失敗時，已載入曲目仍可播放；播放清單與字幕關聯取開始播放時已載入的同級節點，不得將部分目錄標記為完整。
 
 ## 方法
@@ -306,7 +329,17 @@ async resolveGameResource(workId, resourceId, channelId) {}
 
 實作 `searchSuggestions(keyword, context = {})` 後匯出 `capabilities.searchSuggestions`。回傳最多二十筆 `[{keyword, label, subtitle}]`，其中 `keyword` 是包含其他已輸入詞的完整查詢。只有原站支援才插入分類前綴；E-Hentai 與 nhentai 保留命名空間，其他站點使用原站關鍵字。輸入暫停後載入；清空、提交或離開時取消，失敗不阻止搜尋。聚合候選只來自已選站點，標示來源並進入該站搜尋。輸入法組字期間不請求。
 
+### 原站互動、關聯作品與分享連結
+
+`interaction(workId, {})` 讀取登入使用者的狀態。僅寫入使用者指定的操作，並確認伺服器結果。登入失效回傳 `LOGIN_REQUIRED`。按讚、收藏使用布林值；單向操作標示 `canUnset: false`。個人評分為 0.5 至 5 星，間隔半星，未知時回傳 `null`。本機書庫收藏獨立保存。
+
+`interaction(workId, {type, value}) → [{type, value, canUnset?}]` · `type: like | favorite | rating`
+
+`detail.relatedSections` 依實際關係分組。`related(workId, {page, cursor})` 回傳 `WorkPage`，游標不得含憑證。`resolveLink(id)` 僅解析本站已宣告的分享連結，回傳正式作品 ID。
+
 ### 列表：`feed` / `search`
+
+貼文缺少標準封面時可提供原站的 `coverImages`。`authorSearch` 接受查詢或已確認的作者網址。
 
 ```js
 {
@@ -423,6 +456,8 @@ async resolveGameResource(workId, resourceId, channelId) {
 
 ### 訂閱：`subscription`
 
+`joinedCreators` 表示已追蹤的創作者；僅在原站已執行查詢時設定 `queryApplied`。
+
 訂閱類外掛（關注頻道、創作者）宣告 `subscription` 物件；執行時在 `normalize` 和 `posts` 都存在時匯出 `capabilities.subscription`，在「發現 → 訂閱」中顯示。同時宣告瞭 `feeds` 的外掛也出現在普通分類中。
 
 ```js
@@ -496,7 +531,9 @@ subscription: {
 | `Park.utils.mapLimit(items, n, fn)` / `lruMap(n)` / `parseCount('1.2万')` / `formatDate(ts)` | `mapLimit` 的並行數須為正安全整數；`lruMap` 的容量須為非負安全整數，零容量不保留項目；無效值拋出錯誤。其餘用於計數和日期轉換。 |
 | `Park.error(code, message, extra?)` | 建立帶錯誤碼的錯誤，見「錯誤碼」 |
 
-`Park.crypto.aesGcmDecrypt(ciphertext, key, iv)` 接受十六進位密文（含尾端 16 位元組驗證標籤，最多 4096 位元組）、16/24/32 位元組金鑰和 12 位元組 IV，回傳明文位元組陣列；驗證失敗即拋錯，不回傳未驗證明文。
+`Park.crypto.aesGcmEncrypt(plaintext, key, iv, aad)` / `Park.crypto.aesGcmDecrypt(ciphertext, key, iv, aad)`
+
+AES-GCM 接受十六進位輸入、16/24/32 位元組金鑰、12 位元組 IV 與選用的十六進位 AAD（最多 4096 位元組）。每次加密使用新的安全隨機 IV。明文最多 4080 位元組；密文包含 16 位元組驗證標籤。驗證失敗時拋出錯誤。
 
 ### `http.request(opts)`
 
@@ -640,7 +677,7 @@ return { url: "https://player.example.com/watch/1", navigationDomains: ["player.
 
 ## 排行榜與獨立分發
 
-`rankings` 以 `key`、`label`、`category`、`metric`、`options` 宣告榜單。獨立排行榜插件設定 `rankingOnly: true` 且不宣告 `feeds`。`ranking(board, {page, offset, cursor, options})` 回傳作品頁；條目包含 `id`、原站 `rank`、`title`、`cover`，以及可選的 `keyword`、`subtitle`、HTTPS 商品 `url`，保留並列名次。現有內容源可宣告 `feed`：未指定選項時繼承該 feed，執行時複用 `feed()` 並保留作品欄位、補上 `workId` 和缺失名次，開啟作品詳情。商業榜則搜尋指定分類。
+`rankings` 以 `key`、`label`、`category`、`metric`、`options` 宣告榜單。官方排行榜與資料插件使用 `metadataOnly: true`；動態選項由 `rankingOptions(board)` 提供。`ranking(board, {page, offset, cursor, options})` 回傳作品頁；條目包含 `id`、原站 `rank`、`title`、`cover`，以及可選的 `keyword`、`subtitle`、HTTPS 商品 `url`，保留並列名次。現有內容源可宣告 `feed`：未指定選項時繼承該 feed，執行時複用 `feed()` 並保留作品欄位、補上 `workId` 和缺失名次，開啟作品詳情。商業榜則搜尋指定分類。
 
 原始碼與唯一清單在 `main` 維護。`sources`、`reverse-search`、`metadata` 分別分發資源站點、獨立反搜與獨立資料插件。排行榜與作品資料統一由 `metadata` 分發，獨立排行榜頻道已停用。各分支只保存固定提交 URL 與 SHA-256 的索引；應用程式獨立讀取三個頻道，拒絕標記不符與重複 key，更新前需使用者確認。標籤翻譯以 `tag-translations` 另行發布。
 

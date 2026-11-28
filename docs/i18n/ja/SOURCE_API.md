@@ -106,6 +106,27 @@ Park.register({
 
 機能（`capabilities`）は実装されたメソッドからランタイムが自動で出力します。手書きしないでください。
 
+### 画像の逆検索
+
+`reverseSearch(image)` は、ユーザーがサービスを選んで検索したときに再エンコード済みの PNG を受け取ります。逆検索専用プラグインにフィードや作品詳細は不要です。`reverseSearchCategory` は作品分類と独立しています。各候補にはタイトルと、`keyword` または `url` の少なくとも一方が必要です。元のスコアと個別の候補を保持してください。上限は 1000 件で、超過や解析失敗はエラーとして返します。
+
+`reverseSearchCategory: general | gallery | anime | jav` · `{base64, mimeType: "image/png"}` (≤ 1,800,000 B)
+
+最初に表示する候補は最大 20 件です。残りは `reverseSearchMore(continuation)` で取得し、継続データは検索中だけメモリに保持します。ブラウザー経由のアップロードでは、同一セッションの結果を `reverseSearchResult(page)` で解析します。宣言済みドメインの HTTPS（443 番ポート）のみ使用できます。画像、応答、認証情報を保存したりログに残したりしないでください。
+
+```js
+return { browser: {
+  url: 'https://example.org/',
+  uploadUrl: 'https://example.org/upload', fileField: 'image',
+  resultPath: '/search', resultQuery: 'session',
+  resultParams: { mode: 'exact' },
+  resultSelector: '#results a',
+  emptySelector: '#results', emptyText: 'No results found',
+} };
+```
+
+[`reverseSearchResult(page)` · `resultParams` · `images` · `details`](../../SOURCE_API.md#图片反搜)
+
 ### 種類と分類
 
 `type` は作品の読み方・再生・ゲームリソースの扱いを、`category` は「見つける」、サイト管理、検索での分類を決めます。不明または未宣言の分類は「その他」になります。新しいサイトは種類、分類、機能を正確に宣言してください。
@@ -290,6 +311,8 @@ account: {
 
 詳細は `voiceRoot: {id, name, type}` を返せます。`voiceDirectory(workId, directoryId, {page})` は `{items: [node], hasNext}` を返し、種類は `directory`、`audio`、`video`、`subtitle`、`image`、`script`、`other` です。`voiceResource(workId, nodeId)` は `{url, format}`、`videos(workId, nodeId)` は曲の再生先を返し、メディア権限を守ります。字幕言語が明示されている場合のみ `subtitleLanguage: 'zh'` を付けます。音声・動画ノードは、原サイトが対応を明示する字幕を `subtitleIds: [id]` で指定できます。ID は重複のない空でない安定値を最大 50 件とし、同じフォルダー内の字幕のみ受け付けます。同名の LRC・VTT・SRT も対応付けます。単曲の詳細は `voiceSubtitles: {episodeId: [subtitleId]}` で原サイトが明示する字幕を指定できます。単曲の既定 episodeId は `_` です。各リストは URL を含まない空でない重複のない安定した字幕 ID を最大 50 件とし、`voiceResource(workId, subtitleId)` が必要です。画像と TXT 台本を閲覧できます。音声は作品全体、フォルダー、ファイル単位で全ページと関連字幕を保存できます。オフラインマニフェストは固定 ID とローカル相対パスだけを保存し、一時的なメディア URL は保存しません。`Park.createVoiceArchive` は公開 AList の読み取り専用フォルダー用です。同一オリジンの読み取り専用 POST に限り `readOnly: true` でブラウザへの自動フォールバックが可能です。
 
+`voiceNodeType` は音声目録の種別、`languageRoots` と `subtitleRoots` はサイトが明示した言語を示します。
+
 ディレクトリの読み込み途中や後続ページの失敗時も、読み込み済みの曲目は再生できます。再生リストと字幕の関連付けには再生開始時に読み込み済みの同階層ノードを使い、部分的なディレクトリを完全と扱いません。
 
 ## メソッド
@@ -317,7 +340,17 @@ async resolveGameResource(workId, resourceId, channelId) {}
 
 `searchSuggestions(keyword, context = {})` を実装すると `capabilities.searchSuggestions` を公開します。最大 20 件の `[{keyword, label, subtitle}]` を返し、`keyword` は入力済みの他の語も保持した完全な検索式にします。接頭辞は対応サイトだけに付け、E-Hentai と nhentai は名前空間を保持し、他は元の語を使います。入力停止後に取得し、消去・検索・破棄で中止し、失敗しても通常検索を妨げません。横断候補は選択サイトのみで、出典を表示してそのサイトで検索します。IME 変換中は取得しません。
 
+### サイト上の操作、関連作品、共有リンク
+
+`interaction(workId, {})` はログイン中のユーザーの状態を取得します。書き込みはユーザーが選んだ項目だけに行い、サーバー側の結果を確認します。セッション切れは `LOGIN_REQUIRED` です。いいねとブックマークは真偽値です。解除できない操作には `canUnset: false` を指定します。個人評価は 0.5～5 の半星刻みで、不明なら `null` です。端末のお気に入りは独立しています。
+
+`interaction(workId, {type, value}) → [{type, value, canUnset?}]` · `type: like | favorite | rating`
+
+`detail.relatedSections` は実際の関連性ごとに作品を分類します。`related(workId, {page, cursor})` は `WorkPage` を返します。カーソルに認証情報を含めないでください。`resolveLink(id)` は宣言済みの共有リンクだけを解決し、正式な作品 ID を返します。
+
 ### 一覧：`feed` / `search`
+
+標準の表紙がない投稿には元サイトの `coverImages` を使えます。`authorSearch` には検索条件または確認済みの作者 URL を渡します。
 
 ```js
 {
@@ -434,6 +467,8 @@ async resolveGameResource(workId, resourceId, channelId) {
 
 ### 購読：`subscription`
 
+`joinedCreators` はフォロー中の作者を表し、`queryApplied` はサイトで検索済みの場合だけ設定します。
+
 チャンネルやクリエイターを購読するプラグインは `subscription` オブジェクトを宣言します。`normalize` と `posts` が両方あるとランタイムは `capabilities.subscription` を出力し、「見つける → 購読」に表示されます。`feeds` も宣言したプラグインは通常の分類にも表示されます。
 
 ```js
@@ -507,7 +542,9 @@ subscription: {
 | `Park.utils.mapLimit(items, n, fn)` / `lruMap(n)` / `parseCount('1.2万')` / `formatDate(ts)` | `mapLimit` の並列数は正の安全な整数、`lruMap` の容量は非負の安全な整数である必要があります。容量がゼロの場合は項目を保持しません。不正な値はエラーになります。他のヘルパーは件数と日付の変換用です。 |
 | `Park.error(code, message, extra?)` | エラーコード付きのエラーを作る。「エラーコード」参照 |
 
-`Park.crypto.aesGcmDecrypt(ciphertext, key, iv)` は 16 進数の暗号文（末尾の 16 バイト認証タグ込み、最大 4096 バイト）、16/24/32 バイト鍵、12 バイト IV を受け取り、平文バイト配列を返します。認証失敗時は未認証の平文を返さず例外になります。
+`Park.crypto.aesGcmEncrypt(plaintext, key, iv, aad)` / `Park.crypto.aesGcmDecrypt(ciphertext, key, iv, aad)`
+
+AES-GCM は 16 進データ、16/24/32 バイトの鍵、12 バイトの IV、任意の 16 進 AAD（最大 4096 バイト）を受け取ります。暗号化ごとに安全な乱数で新しい IV を生成します。平文は最大 4080 バイト、暗号文には 16 バイトの認証タグを含みます。認証失敗は例外になります。
 
 ### `http.request(opts)`
 
@@ -651,7 +688,7 @@ return { url: "https://player.example.com/watch/1", navigationDomains: ["player.
 
 ## ランキングと独立配信
 
-`rankings` は `key`、`label`、`category`、`metric`、`options` で定義します。専用プラグインは `rankingOnly: true` とし、`feeds` を宣言しません。`ranking(board, {page, offset, cursor, options})` は作品ページを返し、項目には `id`、元の `rank`、`title`、`cover`、任意の `keyword`、`subtitle`、HTTPS商品 `url` を含めます。同順位を保持します。既存ソースは `feed` を指定して選択肢を継承し、`feed()` を再利用できます。作品フィールドを保持し、`workId` と不足する順位を補って詳細を開きます。販売ランキングは指定カテゴリを検索します。
+`rankings` は `key`、`label`、`category`、`metric`、`options` で定義します。公式のランキング・資料プラグインには `metadataOnly: true` を使い、動的な選択肢は `rankingOptions(board)` で返します。`ranking(board, {page, offset, cursor, options})` は作品ページを返し、項目には `id`、元の `rank`、`title`、`cover`、任意の `keyword`、`subtitle`、HTTPS商品 `url` を含めます。同順位を保持します。既存ソースは `feed` を指定して選択肢を継承し、`feed()` を再利用できます。作品フィールドを保持し、`workId` と不足する順位を補って詳細を開きます。販売ランキングは指定カテゴリを検索します。
 
 ソースとカタログは `main` で管理します。`sources`、`reverse-search`、`metadata` は通常サイト、画像検索専用、作品情報専用プラグインを配信します。ランキングと作品情報は `metadata` に統合され、独立ランキングチャネルは廃止されました。各ブランチは固定コミット URL と SHA-256 の索引のみ保持します。アプリは3チャネルを個別に読み込み、不一致と重複 key を拒否し、更新前に確認します。タグ翻訳は `tag-translations` です。
 

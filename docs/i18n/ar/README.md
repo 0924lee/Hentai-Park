@@ -9,26 +9,27 @@
 <p align="center">تصفح الدوجينشي وأنمي البالغين وJAV ومعارض الصور والفيديو والروايات والألعاب، ثم تابع من حيث توقفت.</p>
 
 <p align="center">
-  <a href="https://github.com/drdon1234/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/drdon1234/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
+  <a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/twobirdsfly/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
   <img src="https://img.shields.io/badge/18%2B-Adult_content-C96442" alt="18+">
   <img src="https://img.shields.io/badge/Android_7.0%2B-333333" alt="Android 7.0+">
 </p>
 
-<p align="center"><a href="https://github.com/drdon1234/Hentai-Park/releases/latest">تنزيل</a> · <a href="#screenshots">عرض المنتج</a> · <a href="#features">المزايا</a> · <a href="#faq">الأسئلة</a> · <a href="https://github.com/drdon1234/Hentai-Park/issues">الإبلاغ</a></p>
+<p align="center"><a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest">تنزيل</a> · <a href="#screenshots">عرض المنتج</a> · <a href="#features">المزايا</a> · <a href="#faq">الأسئلة</a> · <a href="https://github.com/twobirdsfly/Hentai-Park/issues">الإبلاغ</a></p>
 
 > **18+** للبالغين فقط حيث يسمح القانون المحلي. يأتي المحتوى من مواقع خارجية؛ لا يستضيف HentaiPark محتوى المواقع الأصلية.
 
 ## التنزيل والمنصات
 
-**[تنزيل](https://github.com/drdon1234/Hentai-Park/releases/latest)**
+**[تنزيل](https://github.com/twobirdsfly/Hentai-Park/releases/latest)**
 
-**Android 7.0+**
+**نوصي بتطبيق هواتف Android للاستخدام اليومي.** هواتف Android هي الأجهزة الوحيدة التي اختُبرت عليها الوظائف وطريقة عرض الواجهة وتجربة التفاعل على أجهزة فعلية. لا تزال بعض ميزات Android غير متاحة في إصداري Windows وiOS.
 
-[المنصات والتثبيت](../../PLATFORMS.md)
+- **Android 7.0+** — تستخدم معظم هواتف Android وأجهزته اللوحية إصدار `arm64-v8a`.
+- على Windows، اختر المثبّت أو ملف ZIP المحمول المتوافق مع معمارية جهازك، x64 أو ARM64.
+- يتطلب التطبيق iOS 15 أو أحدث. يجب توقيع ملفات IPA قبل تثبيتها؛ راجع [اختلافات المنصات](PLATFORMS.md#ios).
+- إصدار الويب مخصّص حاليًا للعرض والتجربة فقط، ولا نوصي بالاعتماد عليه كتطبيق أساسي للاستخدام اليومي. يمكنك [استضافته على خادمك](../../../clients/web/DEPLOYMENT.md) لمستخدم واحد. يتطلب الوصول عن بُعد HTTPS وبيانات اعتماد الخادم. لا تتزامن البيانات تلقائيًا بين التطبيقات.
 
-يمكنك أيضًا [استضافة إصدار Web بنفسك (Beta)](../../../clients/web/DEPLOYMENT.md) لاستخدامه من متصفحات الحاسوب والهاتف. لا يزال Web في مرحلة تجريبية، ويجري تحسين تجربة الاستخدام باستمرار. كل مثيل مخصص لشخص واحد، ويتطلب الوصول عن بُعد HTTPS وبيانات اعتماد للوصول. بيانات Web وAndroid منفصلة، ولا تتوفر مزامنة أو استيراد للنسخ الاحتياطية بينهما.
-
-يتطلب التطبيق iOS 15 أو أحدث. يجب توقيع ملفات IPA قبل تثبيتها؛ راجع [اختلافات المنصات](../../PLATFORMS.md#ios).
+[المنصات والتثبيت](PLATFORMS.md)
 
 <a id="screenshots"></a>
 
@@ -69,7 +70,7 @@ https://github.com/user-attachments/assets/d648927a-e4d6-48e8-b8c0-b77349ffd607
 
 ## القيود والأسئلة الشائعة
 
-تتطلب الحانة خدمة ذكاء اصطناعي خاصة بك متوافقة مع OpenAI. تُرسل الرسائل وإعدادات الشخصية وشخصية المستخدم ومحتوى الكتب المطابق إلى الخدمة وقد تترتب رسوم. راجع [المواقع والخدمات](SITES.md) للقواعد المدعومة والاستيراد والتصدير. تشمل النسخ الاحتياطية غير المشفرة الموارد والمحادثات المحفوظة دون إعدادات الذكاء الاصطناعي ومفاتيحه.
+ترسل الحانة الرسائل وتعريفات الشخصيات وشخصيتك ومدخلات كتاب العالم المطابقة إلى الخدمة المتوافقة مع OpenAI التي تختارها، وقد تُفرض رسوم. لا تُشفّر نسخ المكتبة الاحتياطية وقد تتضمن الشخصيات والمحادثات المحفوظة. يُفترض أن تبقى إعدادات النموذج ومفاتيحه على جهازك. قد تتضمن نسخ الويب الحالية إعدادات الاتصال، وتشمل مفاتيح API للنموذج إذا اخترت تصديرها. لا تشارك هذه الملفات. راجع [الحانة وكتب العالم](SITES.md).
 
 تختلف إمكانات القراءة والتشغيل والتعليقات والاشتراكات والتنزيل حسب الموقع. راجع ما يعرضه التطبيق. قد تتطلب تحديثات المواقع ترقية التطبيق.
 
@@ -95,16 +96,16 @@ https://github.com/user-attachments/assets/d648927a-e4d6-48e8-b8c0-b77349ffd607
 
 ## Star History
 
-<a href="https://www.star-history.com/#drdon1234/Hentai-Park&amp;Date">
+<a href="https://www.star-history.com/#twobirdsfly/Hentai-Park&amp;Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date&amp;theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
-    <img alt="عدد النجوم حسب التاريخ" src="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date&amp;theme=dark">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
+    <img alt="عدد النجوم حسب التاريخ" src="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
   </picture>
 </a>
 
 ---
 
-[AGPL-3.0 · الترخيص](../../../LICENSE) · [إشعارات الجهات الخارجية](../../licenses/README.md) · [المنصات](../../PLATFORMS.md)
+[AGPL-3.0 · الترخيص](../../../LICENSE) · [إشعارات الجهات الخارجية](../../licenses/README.md) · [المنصات](PLATFORMS.md)
 
 </div>

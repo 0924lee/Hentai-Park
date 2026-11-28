@@ -1,8 +1,8 @@
-> 路径约定：本文 `apps/`、`packages/`、`scripts/` 相对 `clients/web`；共享插件协议为 [SOURCE_API](../SOURCE_API.md)。历史测试路径属于原 Web 工作区，仅作证据引用，当前验证见 [ACCEPTANCE](ACCEPTANCE.md)。
-
 # Web 插件宿主
 
-协议依据为本仓库SOURCE_API.md、未修改的共享Park SDK及原宿主行为。2026-11-14经用户授权修正Web新增约束：feed为合法分类；videos与webVideo可并存；album与频道订阅、更新订阅独立；media.scope支持session。类型、JSON Schema、手写校验与单一运行时转换同步维护，不修改插件或SDK迁就宿主。真实inspect生成的可信索引为101项、拒绝0项；索引通过不代表101个外站全部可用。
+文中的 `apps/`、`packages/`、`scripts/` 均相对于 `clients/web/`。参见[插件协议](../SOURCE_API.md)和[验证方法](ACCEPTANCE.md)。
+
+Web 宿主遵循共享插件协议。`feed` 是合法分类；插件可同时实现 `videos` 和 `webVideo`。`album`、频道订阅和更新订阅分别声明。`media.scope` 支持 `session`。修改协议适配时，同步类型定义、JSON Schema、校验和运行时转换。生成索引后仍需验证受影响的站点能力。
 
 API经SourceCatalog/SourceOperations调用SourceHost；source-runner为独立受限Node进程，插件和共享SDK在QuickJS WASM执行。JSON-RPC不注入Node、宿主函数、文件系统、进程或原生网络对象；保留内存、栈、超时、Node permission、请求取消、池上限、空闲回收、崩溃与进程退出释放。可信安装校验SHA、版本、实际inspect manifest，使用不可变包和事务日志恢复/回滚。
 

@@ -1,6 +1,6 @@
 # Registros e informes de errores
 
-Los registros normales incluyen fallos, reintentos automáticos, resultados de llamadas a sitios y cambios del ciclo de vida. Actualice o exporte los registros en Ajustes y adjunte los pasos de reproducción a un Issue.
+Los registros normales incluyen fallos, reintentos automáticos, resultados de llamadas a sitios y cambios del ciclo de vida. Antes de abrir una incidencia, exporta un informe con los datos sensibles ocultos, revisa su contenido y adjúntalo con los pasos para reproducir el problema.
 
 Para problemas difíciles, active debug solo en esta sesión para reproducirlos ahora, o solo en el próximo inicio para registrar el arranque completo. Se mostrará un aviso cuando se active la opción programada. Debug termina al salir y la programación se consume una sola vez.
 

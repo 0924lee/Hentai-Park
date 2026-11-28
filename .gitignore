@@ -85,6 +85,12 @@ tools/source-runner/node_modules/
 
 # Local planning notes
 docs/superpowers/
+/docs/ARCHITECTURE_DESIGN.md
+/docs/TASK.md
+/docs/web/WEB_UX_IMPROVEMENT_PLAN.md
+
+# iOS 启动图目录的本地说明
+/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md
 
 # 无关 Agent 配置和个人说明（任意层级，覆盖大小写变体）
 .[Cc][Ll][Aa][Uu][Dd][Ee]/

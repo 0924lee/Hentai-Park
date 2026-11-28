@@ -1,0 +1,21 @@
+# Plataformas e instalación
+
+**Para el uso diario, recomendamos la aplicación para teléfonos Android.** Solo en teléfonos Android se han probado en dispositivos reales las funciones, la interfaz y la experiencia de uso. En Windows e iOS aún faltan algunas funciones de Android.
+
+## Android
+
+Android 7.0+. Elige el APK para tu dispositivo. La mayoría de los teléfonos y tabletas Android usan `arm64-v8a`.
+
+## Windows
+
+En Windows, elige el instalador o el ZIP portátil para x64 o ARM64 según tu dispositivo. Descomprime el ZIP portátil para ejecutarlo. Los archivos marcados como `unsigned` no están firmados. Las copias de Windows aún omiten las anotaciones de lectura y los datos de la taberna. Conserva la copia original al cambiar de cliente. Las sesiones de los sitios también pueden no transferirse. Comprueba el resultado y vuelve a iniciar sesión si hace falta.
+
+## Web
+
+La versión web es una demo. Por ahora no la recomendamos como cliente principal de uso diario. Puedes [alojarla en tu servidor](../../../clients/web/DEPLOYMENT.md) para una persona. El acceso remoto requiere HTTPS y una credencial de la instancia. Los clientes no se sincronizan automáticamente. Web admite JSON y `.parkbak`. Solo parte de la biblioteca se transfiere entre Web y Android. Comprueba los favoritos y el progreso tras la importación y guarda por separado los archivos descargados.
+
+## iOS
+
+Se necesita iOS 15 o posterior. Firma el IPA antes de instalarlo; los archivos `unsigned` requieren una nueva firma. La instalación depende del perfil de aprovisionamiento. Al actualizar, conserva el identificador del paquete y la identidad de firma para mantener el acceso a los datos y al llavero. No se pueden instalar actualizaciones desde la aplicación.
+
+iOS puede suspender descargas, grabaciones y traducciones en segundo plano. Mantén la aplicación abierta durante tareas largas. El sistema programa las comprobaciones de suscripciones y puede detenerlas si fuerzas el cierre. El HLS sin conexión conserva la lista y los segmentos. Los juegos HTML requieren iOS 17 para aislar las partidas. Flash no es compatible y los marcos de otro origen pueden no recibir las teclas virtuales. El bloqueo oculta la vista previa del selector de aplicaciones. No hay bloqueo general de capturas, cambio de página con las teclas de volumen ni selección manual de la frecuencia de refresco. Algunas verificaciones no se pueden completar en iOS; la reproducción y las descargas dependen de los formatos admitidos.

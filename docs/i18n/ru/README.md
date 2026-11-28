@@ -7,26 +7,27 @@
 <p align="center">Додзинси, хентай-аниме, JAV, фотогалереи, видео, романы и игры — выбирайте интересное и продолжайте с места остановки.</p>
 
 <p align="center">
-  <a href="https://github.com/drdon1234/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/drdon1234/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
+  <a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest"><img src="https://img.shields.io/github/v/release/twobirdsfly/Hentai-Park?label=Download&amp;color=C96442" alt="Download"></a>
   <img src="https://img.shields.io/badge/18%2B-Adult_content-C96442" alt="18+">
   <img src="https://img.shields.io/badge/Android_7.0%2B-333333" alt="Android 7.0+">
 </p>
 
-<p align="center"><a href="https://github.com/drdon1234/Hentai-Park/releases/latest">Скачать</a> · <a href="#screenshots">Демонстрация</a> · <a href="#features">Возможности</a> · <a href="#faq">Вопросы</a> · <a href="https://github.com/drdon1234/Hentai-Park/issues">Обратная связь</a></p>
+<p align="center"><a href="https://github.com/twobirdsfly/Hentai-Park/releases/latest">Скачать</a> · <a href="#screenshots">Демонстрация</a> · <a href="#features">Возможности</a> · <a href="#faq">Вопросы</a> · <a href="https://github.com/twobirdsfly/Hentai-Park/issues">Обратная связь</a></p>
 
 > **18+** Только для совершеннолетних, если это разрешено местным законодательством. Контент поступает со сторонних сайтов; HentaiPark его не размещает.
 
 ## Загрузка и платформы
 
-**[Скачать](https://github.com/drdon1234/Hentai-Park/releases/latest)**
+**[Скачать](https://github.com/twobirdsfly/Hentai-Park/releases/latest)**
 
-**Android 7.0+**
+**Для повседневного использования рекомендуем приложение для смартфонов Android.** Только на смартфонах Android функции, отображение интерфейса и удобство управления проверены на реальных устройствах. В версиях для Windows и iOS пока нет части функций Android.
 
-[Платформы и установка](../../PLATFORMS.md)
+- **Android 7.0+** — Для большинства телефонов и планшетов Android подходит `arm64-v8a`.
+- В Windows выберите установщик или переносимый ZIP для архитектуры вашего устройства — x64 или ARM64.
+- Требуется iOS 15 или новее. Перед установкой IPA необходимо подписать; см. [различия платформ](PLATFORMS.md#ios).
+- Веб-версия пока доступна только для демонстрации. Мы не рекомендуем её в качестве основного клиента для повседневного использования. Можно [разместить её на своём сервере](../../../clients/web/DEPLOYMENT.md) для одного пользователя. Для удалённого доступа нужны HTTPS и учётные данные экземпляра. Автоматической синхронизации между клиентами нет.
 
-Можно также [развернуть Web у себя (Beta)](../../../clients/web/DEPLOYMENT.md) для доступа из настольных и мобильных браузеров. Web находится на стадии бета, и удобство использования продолжает улучшаться. Каждый экземпляр рассчитан на одного пользователя; для удалённого доступа нужны HTTPS и ключ доступа. Данные Web и Android хранятся отдельно, синхронизация и перенос резервных копий между ними не поддерживаются.
-
-Требуется iOS 15 или новее. Перед установкой IPA необходимо подписать; см. [различия платформ](../../PLATFORMS.md#ios).
+[Платформы и установка](PLATFORMS.md)
 
 <a id="screenshots"></a>
 
@@ -67,7 +68,7 @@ https://github.com/user-attachments/assets/d648927a-e4d6-48e8-b8c0-b77349ffd607
 
 ## Ограничения и вопросы
 
-Для таверны нужен собственный сервис ИИ, совместимый с OpenAI. Сообщения, настройки персонажа, персона пользователя и совпавшие записи книг отправляются сервису и могут оплачиваться. Правила и импорт/экспорт описаны в разделе [Сайты и сервисы](SITES.md). Сохранённые ресурсы и беседы входят в незашифрованные резервные копии; настройки ИИ и ключи не включаются.
+Таверна отправляет сообщения, описание персонажа, вашу игровую персону и подходящие записи книги мира выбранному сервису, совместимому с OpenAI. Сервис может взимать плату. Резервные копии библиотеки не шифруются и могут содержать персонажей и диалоги. Настройки модели и ключи должны оставаться на устройстве. Сейчас веб-версия может включать в копию настройки подключения, а при выборе соответствующего пункта — и ключи API модели. Не передавайте такие файлы другим людям. См. [таверну и книги мира](SITES.md).
 
 Чтение, воспроизведение, комментарии, подписки и загрузка зависят от сайта. Ориентируйтесь на доступные в приложении возможности. Обновление сайта может требовать новой версии приложения.
 
@@ -93,14 +94,14 @@ https://github.com/user-attachments/assets/d648927a-e4d6-48e8-b8c0-b77349ffd607
 
 ## Star History
 
-<a href="https://www.star-history.com/#drdon1234/Hentai-Park&amp;Date">
+<a href="https://www.star-history.com/#twobirdsfly/Hentai-Park&amp;Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date&amp;theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
-    <img alt="Количество звёзд по датам" src="https://api.star-history.com/svg?repos=drdon1234/Hentai-Park&amp;type=Date">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date&amp;theme=dark">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
+    <img alt="Количество звёзд по датам" src="https://api.star-history.com/svg?repos=twobirdsfly/Hentai-Park&amp;type=Date">
   </picture>
 </a>
 
 ---
 
-[AGPL-3.0 · Лицензия](../../../LICENSE) · [Сторонние компоненты](../../licenses/README.md) · [Платформы](../../PLATFORMS.md)
+[AGPL-3.0 · Лицензия](../../../LICENSE) · [Сторонние компоненты](../../licenses/README.md) · [Платформы](PLATFORMS.md)

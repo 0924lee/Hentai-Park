@@ -1,6 +1,6 @@
-> 路径约定：本文 `apps/`、`packages/`、`scripts/` 相对 `clients/web`；共享插件协议为 [SOURCE_API](../SOURCE_API.md)。历史测试路径属于原 Web 工作区，仅作证据引用，当前验证见 [ACCEPTANCE](ACCEPTANCE.md)。
-
 # Web 架构详细设计
+
+文中的 `apps/`、`packages/`、`scripts/` 均相对于 `clients/web/`。参见[插件协议](../SOURCE_API.md)和[验证方法](ACCEPTANCE.md)。
 
 本文细化 [Web 设计准则](../design/WEB.md) 的进程、模块、数据流和生命周期，不改变单用户实例、多标签页和插件隔离边界。
 
@@ -34,7 +34,7 @@ Browser
 
 站点安装/更新只接受受信索引中校验过 SHA-256 的包，权限变更和 minAppVersion 在宿主边界检查。安装日志的 prepared/committed/rolled_back 支持失败恢复；注册表中的插件路径相对当前插件目录重建。用户私有状态按源保存，账号状态须由插件真实确认，访问网页或取得 Cookie 不能直接作为登录成功证据。
 
-原协议、未修改共享SDK和原宿主为本轮核对基线。Web已统一支持feed分类、videos与webVideo并存、独立album及当次session媒体权限；不再以冻结子集拒绝合法插件。播放优先videos，仅UNSUPPORTED且声明双能力时转入webVideo；下载保持videos链。网页描述的当次导航/框架权限由服务端建立临时无来源Cookie的context。文章正文与完整相册均走对应真实插件方法，不以textChapter或频道订阅替代。
+Web 插件宿主支持feed分类、videos与webVideo并存、独立album及当次session媒体权限；不再以冻结子集拒绝合法插件。播放优先videos，仅UNSUPPORTED且声明双能力时转入webVideo；下载保持videos链。网页描述的当次导航/框架权限由服务端建立临时无来源Cookie的context。文章正文与完整相册均走对应真实插件方法，不以textChapter或频道订阅替代。
 
 状态同步使用服务器实体版本判断是否重读，SSE sequence 仅用于全局重放，eventVersion 仅用于聚合事件流。每个浏览器标签页有独立 tabId 和连接生命周期，关闭标签页只终止页面资源。收藏、任务、订阅、账号、设置及主题以服务端提交结果为准，未提交表单和搜索草稿保留在当前标签页。
 

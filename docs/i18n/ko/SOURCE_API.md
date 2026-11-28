@@ -106,6 +106,27 @@ Park.register({
 
 기능(`capabilities`)은 구현한 메서드를 보고 런타임이 자동으로 내보냅니다. 직접 쓰지 마세요.
 
+### 이미지 역검색
+
+사용자가 서비스를 선택하고 검색을 실행하면 `reverseSearch(image)`에 다시 인코딩한 PNG가 전달됩니다. 역검색 전용 플러그인은 피드와 작품 상세를 선언하지 않습니다. `reverseSearchCategory`는 작품 분류와 별개입니다. 후보마다 제목과 `keyword` 또는 `url` 중 하나 이상이 필요합니다. 원본 점수와 개별 후보를 유지하세요. 1000건을 초과하거나 파싱에 실패하면 오류를 반환합니다.
+
+`reverseSearchCategory: general | gallery | anime | jav` · `{base64, mimeType: "image/png"}` (≤ 1,800,000 B)
+
+처음에는 최대 20건을 표시합니다. 나머지는 `reverseSearchMore(continuation)`으로 불러오며 이어받기 데이터는 해당 검색 동안 메모리에만 둡니다. 브라우저로 업로드하면 `reverseSearchResult(page)`가 같은 세션의 결과를 읽습니다. 선언한 도메인의 HTTPS 및 443 포트만 허용됩니다. 업로드 이미지, 응답, 인증 정보는 저장하거나 로그에 남기지 마세요.
+
+```js
+return { browser: {
+  url: 'https://example.org/',
+  uploadUrl: 'https://example.org/upload', fileField: 'image',
+  resultPath: '/search', resultQuery: 'session',
+  resultParams: { mode: 'exact' },
+  resultSelector: '#results a',
+  emptySelector: '#results', emptyText: 'No results found',
+} };
+```
+
+[`reverseSearchResult(page)` · `resultParams` · `images` · `details`](../../SOURCE_API.md#图片反搜)
+
 ### 유형과 분류
 
 `type`은 작품의 읽기·재생·게임 자료 처리를, `category`는 탐색, 사이트 관리, 검색에서의 분류를 결정합니다. 알 수 없거나 선언하지 않은 분류는 '기타'로 들어갑니다. 새 사이트는 유형, 분류, 기능을 정확히 선언해야 합니다.
@@ -279,6 +300,8 @@ account: {
 
 상세는 `voiceRoot: {id, name, type}`을 제공할 수 있습니다. `voiceDirectory(workId, directoryId, {page})`는 `{items: [node], hasNext}`를 반환하며 종류는 `directory`, `audio`, `video`, `subtitle`, `image`, `script`, `other`입니다. `voiceResource(workId, nodeId)`는 `{url, format}`, `videos(workId, nodeId)`는 트랙 주소를 반환하며 미디어 권한을 따릅니다. 원본이 언어를 명시한 자막만 `subtitleLanguage: 'zh'`를 사용할 수 있습니다. 음성·영상 노드는 원본 사이트가 명시한 자막을 `subtitleIds: [id]`로 지정할 수 있습니다. 비어 있지 않은 고유한 고정 ID를 최대 50개 허용하며 같은 폴더의 자막만 연결합니다. 같은 이름의 LRC, VTT, SRT도 연결합니다. 단일 트랙 상세는 `voiceSubtitles: {episodeId: [subtitleId]}`로 원본이 명시한 자막을 지정할 수 있으며 기본 단일 트랙 ID는 `_`입니다. 각 목록은 URL이 없는 비어 있지 않은 고유한 고정 ID를 최대 50개 포함하며 `voiceResource(workId, subtitleId)`가 필요합니다. 이미지와 TXT 대본을 볼 수 있습니다. 음성은 작품 전체, 폴더 또는 파일 단위로 모든 페이지와 관련 자막을 저장할 수 있습니다. 오프라인 목록에는 고정 ID와 로컬 상대 경로만 저장하며 임시 미디어 URL은 저장하지 않습니다. `Park.createVoiceArchive`는 공개 AList 읽기 전용 폴더용입니다. 같은 출처의 조회 POST만 `readOnly: true`로 브라우저 자동 대체를 사용할 수 있습니다.
 
+`voiceNodeType`은 음성 목록 항목의 유형이며 `languageRoots`와 `subtitleRoots`는 사이트가 명시한 언어입니다.
+
 폴더 로딩이 완료되지 않았거나 후속 페이지가 실패해도 로드된 트랙은 재생할 수 있습니다. 재생 목록과 자막 연결은 재생 시작 시 로드된 같은 폴더의 노드를 사용하며, 일부만 로드된 폴더를 완료로 표시하면 안 됩니다.
 
 ## 메서드
@@ -306,7 +329,17 @@ async resolveGameResource(workId, resourceId, channelId) {}
 
 `searchSuggestions(keyword, context = {})`를 구현하면 `capabilities.searchSuggestions`를 내보냅니다. 최대 20개의 `[{keyword, label, subtitle}]`를 반환하며 `keyword`는 다른 입력 단어를 보존한 전체 쿼리입니다. 지원할 때만 분류 접두사를 붙이며 E-Hentai와 nhentai는 네임스페이스를 유지하고 다른 사이트는 원래 검색어를 사용합니다. 입력이 멈추면 요청하고 비우기·검색·해제 시 취소하며 실패해도 일반 검색을 막지 않습니다. 통합 후보는 선택한 사이트만 사용하고 출처를 표시해 해당 사이트에서 검색합니다. IME 조합 중에는 요청하지 않습니다.
 
+### 원본 사이트의 상호작용, 관련 작품, 공유 링크
+
+`interaction(workId, {})`는 로그인한 사용자의 상태를 읽습니다. 사용자가 선택한 항목만 변경하고 서버 결과를 확인하세요. 세션이 만료되면 `LOGIN_REQUIRED`를 반환합니다. 좋아요와 북마크는 불리언이며 취소할 수 없으면 `canUnset: false`입니다. 개인 평점은 0.5~5점 사이의 반 점 단위이며 알 수 없으면 `null`입니다. 로컬 즐겨찾기는 별도입니다.
+
+`interaction(workId, {type, value}) → [{type, value, canUnset?}]` · `type: like | favorite | rating`
+
+`detail.relatedSections`는 실제 관련성에 따라 작품을 묶습니다. `related(workId, {page, cursor})`는 `WorkPage`를 반환하며 커서에 인증 정보를 넣지 않습니다. `resolveLink(id)`는 선언된 사이트 공유 링크만 처리하고 정규 작품 ID를 반환합니다.
+
 ### 목록: `feed` / `search`
+
+표준 표지가 없는 게시물은 원본의 `coverImages`를 사용할 수 있습니다. `authorSearch`에는 검색 조건이나 확인된 작가 URL을 전달합니다.
 
 ```js
 {
@@ -423,6 +456,8 @@ async resolveGameResource(workId, resourceId, channelId) {
 
 ### 구독: `subscription`
 
+`joinedCreators`는 팔로우한 창작자를 가리키며, `queryApplied`는 사이트가 검색을 실행했을 때만 설정합니다.
+
 채널이나 창작자를 구독하는 플러그인은 `subscription` 객체를 선언합니다. `normalize`와 `posts`가 모두 있으면 런타임이 `capabilities.subscription`을 내보내고 '탐색 → 구독'에 표시됩니다. `feeds`도 선언한 플러그인은 일반 분류에도 나타납니다.
 
 ```js
@@ -496,7 +531,9 @@ subscription: {
 | `Park.utils.mapLimit(items, n, fn)` / `lruMap(n)` / `parseCount('1.2万')` / `formatDate(ts)` | `mapLimit`의 동시 실행 수는 양의 안전한 정수여야 하며, `lruMap`의 용량은 0 이상의 안전한 정수여야 합니다. 용량이 0이면 항목을 보관하지 않습니다. 잘못된 값은 오류를 발생시킵니다. 나머지 도우미는 수치와 날짜 변환에 사용됩니다. |
 | `Park.error(code, message, extra?)` | 오류 코드가 있는 오류를 만듦. '오류 코드' 참고 |
 
-`Park.crypto.aesGcmDecrypt(ciphertext, key, iv)`는 16진수 암호문(끝의 16바이트 인증 태그 포함, 최대 4096바이트), 16/24/32바이트 키와 12바이트 IV를 받아 평문 바이트 배열을 반환합니다. 인증 실패 시 인증되지 않은 평문 없이 오류를 발생시킵니다.
+`Park.crypto.aesGcmEncrypt(plaintext, key, iv, aad)` / `Park.crypto.aesGcmDecrypt(ciphertext, key, iv, aad)`
+
+AES-GCM은 16진수 데이터, 16/24/32바이트 키, 12바이트 IV와 선택적인 16진수 AAD(최대 4096바이트)를 받습니다. 암호화할 때마다 새로운 보안 난수 IV를 사용하세요. 평문은 최대 4080바이트이고 암호문에는 16바이트 인증 태그가 포함됩니다. 인증 실패 시 예외가 발생합니다.
 
 ### `http.request(opts)`
 
@@ -640,7 +677,7 @@ return { url: "https://player.example.com/watch/1", navigationDomains: ["player.
 
 ## 순위 및 별도 배포
 
-`rankings`는 `key`, `label`, `category`, `metric`, `options`로 정의합니다. 순위 전용 플러그인은 `rankingOnly: true`이며 `feeds`를 선언하지 않습니다. `ranking(board, {page, offset, cursor, options})`는 작품 페이지를 반환하며 항목은 `id`, 원본 `rank`, `title`, `cover`, 선택적인 `keyword`, `subtitle`, HTTPS 상품 `url`을 포함합니다. 공동 순위를 유지합니다. 기존 소스는 `feed`를 지정하여 옵션을 상속하고 `feed()`를 재사용할 수 있습니다. 작품 필드를 유지하고 `workId`와 누락된 순위를 추가하여 상세 페이지를 엽니다. 판매 순위는 지정 분류를 검색합니다.
+`rankings`는 `key`, `label`, `category`, `metric`, `options`로 정의합니다. 공식 순위 및 자료 플러그인은 `metadataOnly: true`를 쓰고 동적 옵션은 `rankingOptions(board)`로 제공합니다. `ranking(board, {page, offset, cursor, options})`는 작품 페이지를 반환하며 항목은 `id`, 원본 `rank`, `title`, `cover`, 선택적인 `keyword`, `subtitle`, HTTPS 상품 `url`을 포함합니다. 공동 순위를 유지합니다. 기존 소스는 `feed`를 지정하여 옵션을 상속하고 `feed()`를 재사용할 수 있습니다. 작품 필드를 유지하고 `workId`와 누락된 순위를 추가하여 상세 페이지를 엽니다. 판매 순위는 지정 분류를 검색합니다.
 
 소스와 단일 목록은 `main`에서 관리합니다. `sources`, `reverse-search`, `metadata`는 일반 사이트, 역검색 전용, 정보 전용 플러그인을 배포합니다. 순위와 작품 정보는 `metadata`로 통합되었으며 독립 순위 채널은 폐지되었습니다. 각 브랜치는 고정 커밋 URL과 SHA-256 색인만 보관합니다. 앱은 세 채널을 따로 읽고 잘못된 표시와 중복 key를 거부하며 업데이트 전에 확인을 요청합니다. 태그 번역은 `tag-translations`로 배포합니다.
 
