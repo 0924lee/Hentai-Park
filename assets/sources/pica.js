@@ -17,7 +17,7 @@ Park.register({
   },
   key: 'pica',
   name: '哔咔漫画',
-  version: '0.0.13', minAppVersion: '0.9.2',
+  version: '0.0.14', minAppVersion: '0.9.2',
   type: 'comic',
   category: 'doujin',
   color: '#EC97B6',
@@ -474,14 +474,19 @@ Park.register({
     };
   },
 
+  comicList(rows) {
+    if (!Array.isArray(rows)) throw Park.error('PARSE', '站点返回了无效结果');
+    return rows;
+  },
+
   pageOf(comics, page) {
-    const docs = (comics && comics.docs) || [];
-    const totalPages = Number(comics && comics.pages) || null;
+    const docs = this.comicList(comics?.docs);
+    const totalPages = Number(comics.pages) || null;
     return {
       items: docs.filter((d) => d && d._id).map((d) => this.toItem(d)),
       page,
       totalPages,
-      total: Number(comics && comics.total) || null,
+      total: Number.isFinite(Number(comics.total)) && comics.total != null ? Number(comics.total) : null,
       hasNext: !!totalPages && page < totalPages,
     };
   },
@@ -491,11 +496,11 @@ Park.register({
     const o = req.options || {};
     if (key === 'ranking') {
       const data = await this.request(`comics/leaderboard?tt=${o.period || 'H24'}&ct=VC`);
-      return { items: (data.comics || []).map((c) => this.toItem(c)), page: 1, totalPages: 1, hasNext: false };
+      return { items: this.comicList(data.comics).map((c) => this.toItem(c)), page: 1, totalPages: 1, hasNext: false };
     }
     if (key === 'random') {
       const data = await this.request('comics/random');
-      return { items: (data.comics || []).map((c) => this.toItem(c)), page, hasNext: true };
+      return { items: this.comicList(data.comics).map((c) => this.toItem(c)), page, hasNext: true };
     }
     const c = encodeURIComponent(o.category || '全彩');
     const data = await this.request(`comics?page=${page}&c=${c}&s=${o.sort || 'dd'}`);
@@ -549,7 +554,7 @@ Park.register({
 
   async random() {
     const data = await this.request('comics/random');
-    const list = data.comics || [];
+    const list = this.comicList(data.comics);
     if (!list.length) throw Park.error('NOT_FOUND', '哔咔随机接口没有返回作品');
     return String(list[Math.floor(Math.random() * list.length)]._id);
   },

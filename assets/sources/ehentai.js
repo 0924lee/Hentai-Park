@@ -90,7 +90,7 @@ Park.register({
   },
   key: 'ehentai',
   name: 'E-Hentai',
-  version: '0.0.22', minAppVersion: '0.13.6',
+  version: '0.0.23', minAppVersion: '0.13.6',
   type: 'comic',
   category: 'doujin',
   color: '#9C2A2A',
@@ -475,7 +475,7 @@ Park.register({
     const negative = token[1].startsWith('-');
     const text = token[1].replace(/^-/, '').replace(/["$]/g, '');
     const dictionary = Array.isArray(context.dictionary) ? context.dictionary : [];
-    const local = dictionary.map(t => ({keyword: keyword.slice(0, start) + (negative ? '-' : '') + (t.namespace ? t.namespace + ':' : '') + '"' + t.name + '"$', label: (t.namespace ? t.namespace + ':' : '') + t.name, subtitle: t.translation || ''}));
+    const local = dictionary.map(t => ({appendable: true, keyword: keyword.slice(0, start) + (negative ? '-' : '') + (t.namespace ? t.namespace + ':' : '') + '"' + t.name + '"$', label: (t.namespace ? t.namespace + ':' : '') + t.name, subtitle: t.translation || ''}));
     // 原站联想不检索本地译名；本地命中无需等待网络或登录验证。
     if (local.length) return local;
     await this.wait();
@@ -488,7 +488,7 @@ Park.register({
     try { data = JSON.parse(response.body); } catch (_) { throw Park.error('PARSE', '媒体数据无效'); }
     if (!data?.tags || typeof data.tags !== 'object') throw Park.error('PARSE', '媒体数据无效');
     return Object.values(data.tags).filter(t => typeof t.ns === 'string' && typeof t.tn === 'string').slice(0, 10)
-      .map(t => ({ keyword: keyword.slice(0, start) + (negative ? '-' : '') + t.ns + ':"' + t.tn + '"$', label: t.ns + ':' + t.tn, subtitle: '' }));
+      .map(t => ({ appendable: true, keyword: keyword.slice(0, start) + (negative ? '-' : '') + t.ns + ':"' + t.tn + '"$', label: t.ns + ':' + t.tn, subtitle: '' }));
   },
 
   async search(req) {
@@ -672,7 +672,11 @@ Park.register({
       .map(([ns, label]) => ({
         namespace: ns,
         label,
-        tags: groups[ns].map((name) => ({ name, keyword: `${ns}:"${name}$"` })),
+        tags: groups[ns].map((name) => {
+          const keyword = `${ns}:"${name}$"`;
+          const searchTerm = /^[a-z]+$/.test(ns) && !/["\\$*%]/.test(name) ? keyword : undefined;
+          return { name, keyword, searchTerm };
+        }),
       }));
     const thumbs = [];
     for (let i = 0; i < state.perPage && i < item.pages; i++) thumbs.push(state.thumbs.get(i) || null);
@@ -683,6 +687,7 @@ Park.register({
       uploader: Park.html.unescape(meta.uploader || ''),
       size: meta.filesize ? `${(meta.filesize / 1048576).toFixed(1)} MB` : '',
       expunged: !!meta.expunged,
+      tagSearchMaxTerms: 5, tagSearchMaxLength: 200,
       tags,
       chapters: null,
       thumbnails: thumbs.filter(Boolean),

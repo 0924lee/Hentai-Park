@@ -53,7 +53,7 @@ Park.register({
   },
   key: 'nhentai',
   name: 'nhentai',
-  version: '0.0.12', minAppVersion: '0.10.5',
+  version: '0.0.14', minAppVersion: '0.10.5',
   type: 'comic',
   category: 'doujin',
   color: '#ED2553',
@@ -170,9 +170,10 @@ Park.register({
     const data = await this.http.json(`${this.API}/search`, {
       params: { query: params.query || '*', sort: params.sort || 'date', page },
     });
-    const items = await Promise.all((data.result || []).map((r) => this.toItem(r)));
-    const totalPages = data.num_pages || null;
-    return { items, page, totalPages, total: data.total || null, hasNext: !!totalPages && page < totalPages };
+    if (!Array.isArray(data?.result)) throw Park.error('PARSE', '站点返回了无效结果');
+    const items = await Promise.all(data.result.map((r) => this.toItem(r)));
+    const totalPages = data.num_pages ?? null;
+    return { items, page, totalPages, total: data.total ?? null, hasNext: !!totalPages && page < totalPages };
   },
 
   defaultLanguageClause(keyword, lang) {
@@ -228,6 +229,7 @@ Park.register({
     const rows = await this.http.json(this.API + '/tags/search', {method: 'POST', readOnly: true, json: body});
     if (!Array.isArray(rows)) throw Park.error('PARSE', '媒体数据无效');
     return rows.filter(row => types.includes(row.type) && typeof row.name === 'string').map(row => ({
+      appendable: true,
       keyword: keyword.slice(0, start) + (token[1].startsWith('-') ? '-' : '') + row.type + ':"' + row.name.replace(/["\\]/g, '') + '"',
       label: row.type + ':' + row.name, subtitle: '',
     }));
@@ -292,7 +294,11 @@ Park.register({
       .map(([type, label]) => ({
         namespace: type,
         label,
-        tags: byType[type].map((t) => ({ name: t.name, keyword: `${type}:${quote(t.name)}`, count: t.count })),
+        tags: byType[type].map((t) => {
+          const keyword = `${type}:${quote(t.name)}`;
+          const searchTerm = t.name && !/["\\]/.test(t.name) ? `${type}:"${t.name}"` : undefined;
+          return { name: t.name, keyword, count: t.count, searchTerm };
+        }),
       }));
     const { images } = await this.cdn();
     const pages = (d.pages || []).map((p, i) => ({
