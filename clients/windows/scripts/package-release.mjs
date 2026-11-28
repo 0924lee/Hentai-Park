@@ -175,6 +175,9 @@ if (command === 'metadata') {
     if (!existsSync(exePath)) {
       throw new Error(`缺少发布可执行文件: ${exePath}`);
     }
+    if (!existsSync(join(publishDir, 'HentaiPark.pri'))) {
+      throw new Error('Windows 发布目录缺少应用资源索引 HentaiPark.pri');
+    }
 
     // Bundle synced shared assets (runtime, 101+ sources, i18n, tag_translations, worldbook_terms, licenses)
     const syncedAssets = join(windowsRoot, 'assets');
