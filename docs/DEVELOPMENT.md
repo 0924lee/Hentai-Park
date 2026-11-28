@@ -41,7 +41,7 @@ flutter build apk --release --split-per-abi
 
 ### iOS 构建
 
-`ios/` 恢复自移除提交 `1788813c` 的父提交 `18cace11`，共用当前 `lib/` 和插件，而非回退业务源码。最低 iOS 15；需要 macOS、Xcode、CocoaPods 与 Python 3。Windows 只能做 Dart 和构建脚本检查，不能验证 Swift 编译或真机表现。
+`ios/` 恢复自移除提交 `1788813c` 的父提交 `18cace11`，共用当前 `lib/` 和插件，而非回退业务源码。最低运行版本为 iOS 15；iOS 构建使用 Xcode 27.2 或更高版本的 SDK、CocoaPods 与 Python 3。Windows 只能做 Dart 和构建脚本检查，不能验证 Swift 编译或真机表现。
 
 ```sh
 flutter pub get

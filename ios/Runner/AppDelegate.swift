@@ -36,7 +36,8 @@ import CoreText
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ParkPlatform")!
-    platform = ParkPlatform(messenger: registrar.messenger(), delegate: self)
+    platform = ParkPlatform(messenger: registrar.messenger(), delegate: self,
+                            viewController: { registrar.viewController })
   }
 
   func scheduleSubscriptions(_ hours: Int) throws {
@@ -93,7 +94,8 @@ import CoreText
       return
     }
     GeneratedPluginRegistrant.register(with: engine)
-    workerPlatform = ParkPlatform(messenger: engine.binaryMessenger, delegate: self)
+    workerPlatform = ParkPlatform(messenger: engine.binaryMessenger, delegate: self,
+                                  viewController: { [weak engine] in engine?.viewController })
     // 同一主线程内完成注册，Dart 首次平台消息随后处理。
     let channel = FlutterMethodChannel(name: "hentai_park/subscription_background",
                                        binaryMessenger: engine.binaryMessenger)
@@ -139,9 +141,13 @@ private final class ParkPlatform: NSObject {
   private let channel: FlutterMethodChannel
   private let downloads: FlutterMethodChannel
   private weak var delegate: AppDelegate?
+  private let viewController: () -> UIViewController?
+  /// Flutter 视图所在窗口场景的屏幕；可折叠设备与多显示器下随窗口变化。
+  private var screen: UIScreen? { viewController()?.viewIfLoaded?.window?.windowScene?.screen }
   private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
   private var activeDownloads = 0
   private var originalBrightness: CGFloat?
+  private weak var brightnessScreen: UIScreen?
   private var sessionBrightness: CGFloat?
   private var subscriptionReady = false
   private var pendingRefreshes: [FlutterResult] = []
@@ -153,11 +159,14 @@ private final class ParkPlatform: NSObject {
     return view
   }()
   private var volumeObserver: NSKeyValueObservation?
+  private var barView: BarRegionView?
   private var voiceID: String?
   private var remoteTargets: [(MPRemoteCommand, Any)] = []
 
-  init(messenger: FlutterBinaryMessenger, delegate: AppDelegate) {
+  init(messenger: FlutterBinaryMessenger, delegate: AppDelegate,
+       viewController: @escaping () -> UIViewController?) {
     self.delegate = delegate
+    self.viewController = viewController
     channel = FlutterMethodChannel(name: "hentai_park/platform", binaryMessenger: messenger)
     downloads = FlutterMethodChannel(name: "hentai_park/downloads", binaryMessenger: messenger)
     super.init()
@@ -187,7 +196,7 @@ private final class ParkPlatform: NSObject {
     NotificationCenter.default.removeObserver(self)
     remoteTargets.forEach { $0.0.removeTarget($0.1) }
     volumeView.removeFromSuperview()
-    if let brightness = originalBrightness { UIScreen.main.brightness = brightness }
+    if let brightness = originalBrightness { brightnessScreen?.brightness = brightness }
     if backgroundTask != .invalid { UIApplication.shared.endBackgroundTask(backgroundTask) }
   }
 
@@ -275,20 +284,20 @@ private final class ParkPlatform: NSObject {
       } else {
         result(false)
       }
+    case "watchBarRegion":
+      DispatchQueue.main.async { result(self.attachBarRegion()) }
     case "videoLevels":
       installVolumeControl()
-      result(["brightness": Double(UIScreen.main.brightness),
+      result(["brightness": Double(screen?.brightness ?? 0.5),
               "volume": Double(AVAudioSession.sharedInstance().outputVolume)])
     case "setVideoBrightness":
-      if originalBrightness == nil { originalBrightness = UIScreen.main.brightness }
       let target = CGFloat(min(1, max(0, (call.arguments as? NSNumber)?.doubleValue ?? 0.5)))
       sessionBrightness = target
-      UIScreen.main.brightness = target
+      applyBrightness(target)
       result(nil)
     case "resetVideoBrightness":
       sessionBrightness = nil
-      if let value = originalBrightness { UIScreen.main.brightness = value }
-      originalBrightness = nil
+      restoreBrightness()
       result(nil)
     case "setVideoVolume":
       installVolumeControl()
@@ -340,10 +349,32 @@ private final class ParkPlatform: NSObject {
     }
   }
 
+  /// 首次查询时挂上观察视图，之后布局变化（折叠、旋转、分屏）主动推送。
+  @MainActor private func attachBarRegion() -> [String: Double]? {
+    guard let view = viewController()?.viewIfLoaded else { return nil }
+    if barView?.superview !== view {
+      barView?.removeFromSuperview()
+      let observer = BarRegionView(frame: view.bounds)
+      if #available(iOS 27.1, *) {
+        observer.registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) {
+          (view: BarRegionView, _: UITraitCollection) in view.setNeedsLayout()
+        }
+      }
+      observer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      observer.isUserInteractionEnabled = false
+      observer.accessibilityElementsHidden = true
+      observer.onChange = { [weak self] region in
+        self?.channel.invokeMethod("barRegion", arguments: region)
+      }
+      view.addSubview(observer)
+      barView = observer
+    }
+    return barView?.region
+  }
+
   private func installVolumeControl() {
     if volumeView.superview == nil {
-      let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-      scene?.windows.first(where: { $0.isKeyWindow })?.addSubview(volumeView)
+      viewController()?.viewIfLoaded?.window?.addSubview(volumeView)
     }
     if volumeObserver == nil {
       volumeObserver = AVAudioSession.sharedInstance().observe(\.outputVolume, options: [.new]) {
@@ -403,17 +434,26 @@ private final class ParkPlatform: NSObject {
 
   @objc private func enteredForeground() { endBackgroundTime() }
 
-  @objc private func willResignActive() {
-    if sessionBrightness != nil, let original = originalBrightness {
-      UIScreen.main.brightness = original
-    }
+  private func restoreBrightness() {
+    if let value = originalBrightness { brightnessScreen?.brightness = value }
+    originalBrightness = nil
+    brightnessScreen = nil
   }
 
-  @objc private func didBecomeActive() {
-    if let target = sessionBrightness {
-      originalBrightness = UIScreen.main.brightness
-      UIScreen.main.brightness = target
+  private func applyBrightness(_ value: CGFloat) {
+    guard let current = screen else { return }
+    if brightnessScreen !== current {
+      restoreBrightness()
+      brightnessScreen = current
+      originalBrightness = current.brightness
     }
+    current.brightness = value
+  }
+
+  @objc private func willResignActive() { restoreBrightness() }
+
+  @objc private func didBecomeActive() {
+    if let target = sessionBrightness { applyBrightness(target) }
   }
 
   private func beginBackgroundTime() {
@@ -429,5 +469,48 @@ private final class ParkPlatform: NSObject {
     guard backgroundTask != .invalid else { return }
     UIApplication.shared.endBackgroundTask(backgroundTask)
     backgroundTask = .invalid
+  }
+}
+
+/// 系统决定竖栏所在边，栏区负责避开摄像头、状态区及窗口边缘。
+private final class BarRegionView: UIView {
+  var onChange: (([String: Double]?) -> Void)?
+  private var last: [String: Double]?
+
+  var region: [String: Double]? {
+    guard #available(iOS 27.1, *), window != nil else { return nil }
+    let left: Bool
+    switch traitCollection.verticalBarEdge {
+    case .leading: left = effectiveUserInterfaceLayoutDirection == .leftToRight
+    case .trailing: left = effectiveUserInterfaceLayoutDirection == .rightToLeft
+    default: return nil
+    }
+    let edge: UIRectEdge = left ? .left : .right
+    let insets: UIEdgeInsets
+    if #available(iOS 27.2, *) {
+      insets = edgeInsets(for: .bar(onEdge: edge))
+    } else {
+      insets = edgeInsets(for: .bar(onEdge: edge, extent: 48))
+    }
+    let rect = bounds.inset(by: insets).intersection(bounds)
+    guard rect.width >= 44, rect.height >= 44 else { return nil }
+    return ["left": Double(rect.minX), "top": Double(rect.minY),
+            "right": Double(rect.maxX), "bottom": Double(rect.maxY),
+            "width": Double(bounds.width), "height": Double(bounds.height),
+            "leftEdge": left ? 1 : 0]
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    let current = region
+    if current != last {
+      last = current
+      onChange?(current)
+    }
+  }
+
+  override func safeAreaInsetsDidChange() {
+    super.safeAreaInsetsDidChange()
+    setNeedsLayout()
   }
 }

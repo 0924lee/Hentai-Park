@@ -36,6 +36,7 @@ import 'subscriptions/background.dart';
 import 'subscriptions/subscription_store.dart';
 import 'subscriptions/updater.dart';
 import 'tavern/worldbook_terms.dart';
+import 'ui/kit/fold_viewport.dart';
 import 'ui/lock/lock_screen.dart';
 import 'ui/nav.dart';
 import 'ui/shell.dart';
@@ -217,9 +218,11 @@ class ParkApp extends StatelessWidget {
           home: const Shell(),
           builder: (context, child) => _LanguageRefresh(
             child: _SystemNavInset(
-              child: LockGate(
-                child: StorageSaveNotice(
-                  child: child ?? const SizedBox.shrink(),
+              child: FoldViewport(
+                child: LockGate(
+                  child: StorageSaveNotice(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
             ),

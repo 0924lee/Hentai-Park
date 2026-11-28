@@ -863,7 +863,13 @@ class _VideoPageState extends State<VideoPage>
           backgroundColor: Colors.black,
           body: AnnotatedRegion<SystemUiOverlayStyle>(
             value: ParkTheme.overlayStyle(Brightness.dark),
-            child: SafeArea(top: false, child: Center(child: player)),
+            child: SafeArea(
+              top: false,
+              left: Theme.of(context).platform != TargetPlatform.iOS,
+              right: Theme.of(context).platform != TargetPlatform.iOS,
+              bottom: Theme.of(context).platform != TargetPlatform.iOS,
+              child: Center(child: player),
+            ),
           ),
         ),
       );

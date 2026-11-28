@@ -26,7 +26,12 @@ class _ImmersiveScope extends InheritedWidget {
 /// the physical bottom edge, and ensures pushing a regular page over an
 /// immersive page gives the new route its own bottom inset immediately.
 class SystemNavBoundary extends StatefulWidget {
-  const SystemNavBoundary({super.key, required this.child});
+  const SystemNavBoundary({
+    super.key,
+    required this.child,
+    this.sideSafeArea = true,
+  });
+  final bool sideSafeArea;
   final Widget child;
 
   @override
@@ -46,7 +51,8 @@ class _SystemNavBoundaryState extends State<SystemNavBoundary> {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final theme = Theme.of(context);
-    final bottom = mq.viewPadding.bottom;
+    final ios = theme.platform == TargetPlatform.iOS;
+    final bottom = ios && !widget.sideSafeArea ? 0.0 : mq.viewPadding.bottom;
     final scoped = _ImmersiveScope(depth: _depth, child: widget.child);
     // Keep the tree shape stable when the system bar inset disappears in
     // fullscreen. Switching between `scoped` and the wrapper would remount the
@@ -77,7 +83,13 @@ class _SystemNavBoundaryState extends State<SystemNavBoundary> {
                         ),
                       ),
                     ),
-              child: child!,
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                left: ios && widget.sideSafeArea && !immersive,
+                right: ios && widget.sideSafeArea && !immersive,
+                child: child!,
+              ),
             ),
           ),
         );

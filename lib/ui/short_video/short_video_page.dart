@@ -672,9 +672,9 @@ class _ShortVideoPageState extends State<ShortVideoPage>
             ),
           ),
         Positioned(
-          left: Gap.page,
-          right: Gap.page,
-          bottom: Gap.s,
+          left: Gap.page + (ios ? MediaQuery.paddingOf(context).left : 0),
+          right: Gap.page + (ios ? MediaQuery.paddingOf(context).right : 0),
+          bottom: Gap.s + (ios ? MediaQuery.paddingOf(context).bottom : 0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -885,6 +885,8 @@ class _ShortVideoPageState extends State<ShortVideoPage>
     );
   }
 
+  bool get ios => Theme.of(context).platform == TargetPlatform.iOS;
+
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: ParkTheme.overlayStyle(Brightness.dark),
@@ -933,6 +935,10 @@ class _ShortVideoPageState extends State<ShortVideoPage>
                 builder: (context) => Scaffold(
                   backgroundColor: Colors.black,
                   body: SafeArea(
+                    top: !ios,
+                    left: !ios,
+                    right: !ios,
+                    bottom: !ios,
                     child: Stack(
                       children: [
                         Positioned.fill(
@@ -1035,107 +1041,119 @@ class _ShortVideoPageState extends State<ShortVideoPage>
                                 stops: [0, .6, 1],
                               ),
                             ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Row(
-                                  children: [
-                                    const BackButton(color: Colors.white),
-                                    Expanded(
-                                      child: Text(
-                                        widget.postScope?.title ??
-                                            manifest?.name ??
-                                            tr('短视频'),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: context.text.titleMedium
-                                            ?.copyWith(color: Colors.white),
-                                      ),
-                                    ),
-                                    if (_showInfo) ...[
-                                      IconButton(
-                                        tooltip: tr(
-                                          _showBlocked ? '隐藏已屏蔽内容' : '显示已屏蔽内容',
+                            child: SafeArea(
+                              left: ios,
+                              right: ios,
+                              top: ios,
+                              bottom: false,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const BackButton(color: Colors.white),
+                                      Expanded(
+                                        child: Text(
+                                          widget.postScope?.title ??
+                                              manifest?.name ??
+                                              tr('短视频'),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: context.text.titleMedium
+                                              ?.copyWith(color: Colors.white),
                                         ),
-                                        icon: Icon(
-                                          _showBlocked
-                                              ? Icons.visibility_outlined
-                                              : Icons.visibility_off_outlined,
-                                          color: Colors.white,
-                                        ),
-                                        onPressed: () {
-                                          final next = !_showBlocked;
-                                          setState(() => _showBlocked = next);
-                                          _feed.refreshFilters();
-                                          context.toast(
-                                            tr(next ? '已显示屏蔽内容' : '已隐藏屏蔽内容'),
-                                          );
-                                        },
                                       ),
-                                      TranslationControls(
-                                        source: widget.source,
-                                      ),
-                                      if (manifest?.can('search') == true)
+                                      if (_showInfo) ...[
                                         IconButton(
-                                          tooltip: tr('搜索'),
-                                          icon: const Icon(Icons.search),
-                                          onPressed: () => Nav.openSourceSearch(
-                                            context,
-                                            widget.source,
+                                          tooltip: tr(
+                                            _showBlocked
+                                                ? '隐藏已屏蔽内容'
+                                                : '显示已屏蔽内容',
                                           ),
-                                        ),
-                                      PopupMenuButton<String>(
-                                        tooltip: tr('更多'),
-                                        icon: const Icon(
-                                          Icons.more_vert,
-                                          color: Colors.white,
-                                        ),
-                                        itemBuilder: (context) => [
-                                          PopupMenuItem(
-                                            value: 'refresh',
-                                            child: SelectionContainer.disabled(
-                                              child: Text(tr('刷新')),
-                                            ),
+                                          icon: Icon(
+                                            _showBlocked
+                                                ? Icons.visibility_outlined
+                                                : Icons.visibility_off_outlined,
+                                            color: Colors.white,
                                           ),
-                                          PopupMenuItem(
-                                            value: 'playback-settings',
-                                            child: SelectionContainer.disabled(
-                                              child: Text(tr('短视频设置')),
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'settings',
-                                            child: SelectionContainer.disabled(
-                                              child: Text(tr('站点设置')),
-                                            ),
-                                          ),
-                                        ],
-                                        onSelected: (action) {
-                                          if (action == 'refresh') {
-                                            _refresh();
-                                          } else if (action ==
-                                              'playback-settings') {
-                                            Nav.push(
-                                              context,
-                                              const SettingsSectionPage(
-                                                SettingsSection.shortVideo,
-                                              ),
+                                          onPressed: () {
+                                            final next = !_showBlocked;
+                                            setState(() => _showBlocked = next);
+                                            _feed.refreshFilters();
+                                            context.toast(
+                                              tr(next ? '已显示屏蔽内容' : '已隐藏屏蔽内容'),
                                             );
-                                          } else {
-                                            Nav.openSourceSettings(
-                                              context,
-                                              widget.source,
-                                            );
-                                          }
-                                        },
-                                      ),
+                                          },
+                                        ),
+                                        TranslationControls(
+                                          source: widget.source,
+                                        ),
+                                        if (manifest?.can('search') == true)
+                                          IconButton(
+                                            tooltip: tr('搜索'),
+                                            icon: const Icon(Icons.search),
+                                            onPressed: () =>
+                                                Nav.openSourceSearch(
+                                                  context,
+                                                  widget.source,
+                                                ),
+                                          ),
+                                        PopupMenuButton<String>(
+                                          tooltip: tr('更多'),
+                                          icon: const Icon(
+                                            Icons.more_vert,
+                                            color: Colors.white,
+                                          ),
+                                          itemBuilder: (context) => [
+                                            PopupMenuItem(
+                                              value: 'refresh',
+                                              child:
+                                                  SelectionContainer.disabled(
+                                                    child: Text(tr('刷新')),
+                                                  ),
+                                            ),
+                                            PopupMenuItem(
+                                              value: 'playback-settings',
+                                              child:
+                                                  SelectionContainer.disabled(
+                                                    child: Text(tr('短视频设置')),
+                                                  ),
+                                            ),
+                                            PopupMenuItem(
+                                              value: 'settings',
+                                              child:
+                                                  SelectionContainer.disabled(
+                                                    child: Text(tr('站点设置')),
+                                                  ),
+                                            ),
+                                          ],
+                                          onSelected: (action) {
+                                            if (action == 'refresh') {
+                                              _refresh();
+                                            } else if (action ==
+                                                'playback-settings') {
+                                              Nav.push(
+                                                context,
+                                                const SettingsSectionPage(
+                                                  SettingsSection.shortVideo,
+                                                ),
+                                              );
+                                            } else {
+                                              Nav.openSourceSettings(
+                                                context,
+                                                widget.source,
+                                              );
+                                            }
+                                          },
+                                        ),
+                                      ],
+                                      const SizedBox(width: Gap.s),
                                     ],
-                                    const SizedBox(width: Gap.s),
-                                  ],
-                                ),
-                                if (_showInfo && manifest?.account != null)
-                                  SourceAccountStrip(source: widget.source),
-                              ],
+                                  ),
+                                  if (_showInfo && manifest?.account != null)
+                                    SourceAccountStrip(source: widget.source),
+                                ],
+                              ),
                             ),
                           ),
                         ),

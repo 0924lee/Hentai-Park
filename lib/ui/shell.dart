@@ -56,6 +56,7 @@ class _ShellState extends State<Shell> {
   @override
   void initState() {
     super.initState();
+    unawaited(PlatformBridge.watchBarRegion());
     if (AppLog.startupDebugNotice) {
       AppLog.startupDebugNotice = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -288,7 +289,6 @@ class _ShellState extends State<Shell> {
   );
 
   Widget _shell(BuildContext context) {
-    final wide = PlatformNavigation.expandedSidebar(context);
     // Tabs are built lazily on first visit and then kept alive. The body never changes its
     // parent, so toggling incognito keeps every tab's scroll position and state.
     final body = Column(
@@ -319,34 +319,22 @@ class _ShellState extends State<Shell> {
         ),
       ],
     );
-    final navigation = ValueListenableBuilder<int>(
+    final scaffold = ValueListenableBuilder<int>(
       valueListenable: _unseenUpdates,
-      builder: (context, unseen, _) {
-        return PlatformNavigation(
-          destinations: _destinations(unseen),
-          selectedIndex: _index,
-          onSelected: (index) {
-            if (index == 0) {
-              _openDiscovery(_discovery.value);
-            } else {
-              _select(index);
-            }
-          },
-          wide: wide,
-        );
-      },
+      child: body,
+      builder: (context, unseen, pages) => AdaptiveNavigationScaffold(
+        destinations: _destinations(unseen),
+        selectedIndex: _index,
+        onSelected: (index) {
+          if (index == 0) {
+            _openDiscovery(_discovery.value);
+          } else {
+            _select(index);
+          }
+        },
+        body: pages!,
+      ),
     );
-    final scaffold = PlatformNavigation.usesSidebar(context)
-        ? Scaffold(
-            body: Row(
-              children: [
-                SafeArea(right: false, child: navigation),
-                const VerticalDivider(width: 1, thickness: .8),
-                Expanded(child: body),
-              ],
-            ),
-          )
-        : Scaffold(body: body, bottomNavigationBar: navigation);
     return DiscoveryNavigation(
       onSelect: _openDiscovery,
       child: StartupUpdateCheck(
@@ -358,7 +346,7 @@ class _ShellState extends State<Shell> {
               _onBack();
             }
           },
-          child: SystemNavBoundary(child: scaffold),
+          child: SystemNavBoundary(sideSafeArea: false, child: scaffold),
         ),
       ),
     );
