@@ -8,11 +8,11 @@ Android 7.0+. Elige el APK para tu dispositivo. La mayoría de los teléfonos y 
 
 ## Windows
 
-En Windows, elige el instalador o el ZIP portátil para x64 o ARM64 según tu dispositivo. Descomprime el ZIP portátil para ejecutarlo. Los archivos marcados como `unsigned` no están firmados. Las copias de Windows aún omiten las anotaciones de lectura y los datos de la taberna. Conserva la copia original al cambiar de cliente. Las sesiones de los sitios también pueden no transferirse. Comprueba el resultado y vuelve a iniciar sesión si hace falta.
+En Windows, elige el instalador o el ZIP portátil para x64 o ARM64 según tu dispositivo. Descomprime el ZIP portátil para ejecutarlo. Los archivos marcados como `unsigned` no están firmados. Las copias de Windows incluyen anotaciones, recursos de la taberna y conversaciones. Las sesiones de los sitios son opcionales. Conserva el original y comprueba los pasajes y conversaciones restaurados.
 
 ## Web
 
-La versión web es una demo. Por ahora no la recomendamos como cliente principal de uso diario. Puedes [alojarla en tu servidor](../../../clients/web/DEPLOYMENT.md) para una persona. El acceso remoto requiere HTTPS y una credencial de la instancia. Los clientes no se sincronizan automáticamente. Web admite JSON y `.parkbak`. Solo parte de la biblioteca se transfiere entre Web y Android. Comprueba los favoritos y el progreso tras la importación y guarda por separado los archivos descargados.
+La versión web es una demo. Por ahora no la recomendamos como cliente principal de uso diario. Puedes [alojarla en tu servidor](../../../clients/web/DEPLOYMENT.md) para una persona. El acceso remoto requiere HTTPS y una credencial de la instancia. Los clientes no se sincronizan automáticamente. Web admite JSON y `.parkbak`. Las secciones compartidas de .parkbak incluyen colecciones, historial, progreso, notas, suscripciones, recursos y conversaciones de la taberna, ajustes comunes y sesiones opcionales. Consulta los elementos omitidos en el informe. Comprueba los favoritos y el progreso tras la importación y guarda por separado los archivos descargados.
 
 ## iOS
 

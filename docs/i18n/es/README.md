@@ -68,7 +68,7 @@ Configura el acceso en Más → Sitios y el proxy en Más → Red cuando sea nec
 
 ## Limitaciones y preguntas
 
-La taberna envía los mensajes, la definición del personaje, tu perfil de rol y las entradas pertinentes del libro de mundo al servicio compatible con OpenAI que elijas. Puede haber cargos. Las copias de la biblioteca no están cifradas y pueden incluir personajes y conversaciones. Los ajustes y las claves del modelo deben permanecer en el dispositivo. Las copias web actuales pueden incluir la configuración de conexión y, si las seleccionas, las claves de API del modelo. No compartas esos archivos. Consulta [la taberna y los libros de mundo](SITES.md).
+La taberna envía los mensajes, la definición del personaje, tu perfil de rol y las entradas pertinentes del libro de mundo al servicio compatible con OpenAI que elijas. Puede haber cargos. Las copias de la biblioteca no están cifradas y pueden incluir personajes y conversaciones. Las nuevas copias web excluyen las conexiones, los parámetros y las claves API del modelo. Las copias antiguas pueden contenerlos. Las claves siguen en esos archivos tras actualizar. Guárdalos en privado. Consulta [la taberna y los libros de mundo](SITES.md).
 
 La lectura, reproducción, comentarios, suscripciones y descargas dependen de cada sitio. Consulta las opciones disponibles en la app. Las actualizaciones de sitios pueden exigir actualizar la app.
 

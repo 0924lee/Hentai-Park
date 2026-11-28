@@ -68,7 +68,7 @@ Configure sign-in under More → Sites and proxies under More → Network when n
 
 ## Limitations and FAQ
 
-Tavern sends messages, character definitions, your persona and matching lorebook entries to your chosen OpenAI-compatible service. Charges may apply. Unencrypted library backups can contain saved characters and conversations. Model settings and keys should stay on your device. Current Web backups can include connection settings and, if selected, model API keys. Keep these files private. See [Tavern and lorebooks](SITES.md).
+Tavern sends messages, character definitions, your persona and matching lorebook entries to your chosen OpenAI-compatible service. Charges may apply. Unencrypted library backups can contain saved characters and conversations. New Web exports exclude model connections, parameters and API keys. Older backups may contain them. Upgrading leaves keys in those files, so keep them private. See [Tavern and lorebooks](SITES.md).
 
 Reading, playback, comments, subscriptions and downloads vary by site. Check what the app offers for each site. Site updates may require an app upgrade.
 

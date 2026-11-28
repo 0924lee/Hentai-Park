@@ -8,11 +8,11 @@ Android 7.0+. Choose the APK for your device. Most Android phones and tablets us
 
 ## Windows
 
-For Windows, choose the x64 or ARM64 installer or portable ZIP for your device. Portable ZIPs can be extracted and run directly. Files marked `unsigned` are not signed. Windows backups currently omit reading notes and Tavern data. Keep the original backup when moving between clients. Site sessions may also fail to transfer. Check the result and sign in again if needed.
+For Windows, choose the x64 or ARM64 installer or portable ZIP for your device. Portable ZIPs can be extracted and run directly. Files marked `unsigned` are not signed. Windows backups include reading notes, Tavern assets and conversations. Site sessions are optional. Keep the original file and check the restored passages and conversations.
 
 ## Web
 
-The web version is currently a demo. We don’t recommend it as your primary client for everyday use. You can [host it yourself](../../../clients/web/DEPLOYMENT.md) for one user. Remote access requires HTTPS and an instance credential. Clients do not sync automatically. Web supports JSON and `.parkbak`. Only some library records transfer between Web and Android. Check collections and progress after import; save downloaded media separately.
+The web version is currently a demo. We don’t recommend it as your primary client for everyday use. You can [host it yourself](../../../clients/web/DEPLOYMENT.md) for one user. Remote access requires HTTPS and an instance credential. Clients do not sync automatically. Web supports JSON and `.parkbak`. The shared .parkbak sections carry collections, history, progress, notes, subscription targets, Tavern resources and conversations, shared settings and optional site sessions. Check the restore report for platform-specific items. Check collections and progress after import; save downloaded media separately.
 
 ## iOS
 
