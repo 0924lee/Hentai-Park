@@ -103,7 +103,9 @@ public sealed record SourceCapabilities(
     bool PreviewContent = false,
     bool PostShortVideos = false,
     bool MetadataOnly = false,
-    bool RankingOnly = false);
+    bool RankingOnly = false,
+    bool TavernAsset = false,
+    bool ResolveGameResource = false);
 
 public sealed record ImageDecryptSpec(string Type, string Key, string Iv);
 
@@ -212,7 +214,9 @@ public sealed record SourceManifest(
             SubscriptionUpdates: Cap("subscriptionUpdates"),
             Album: Cap("album"),
             OnlineGame: Cap("onlineGame"),
+            TavernAsset: Cap("tavernAsset"),
             GameResources: Cap("gameResources"),
+            ResolveGameResource: Cap("resolveGameResource"),
             Comments: Cap("comments"),
             PreviewContent: Cap("previewContent") || (obj["previewContent"]?.GetValue<bool>() ?? false),
             PostShortVideos: Cap("postShortVideos") || (obj["postShortVideos"]?.GetValue<bool>() ?? false),

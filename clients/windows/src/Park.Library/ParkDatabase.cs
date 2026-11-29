@@ -256,6 +256,8 @@ public sealed class ParkDatabase : IAsyncDisposable, IDisposable
                 updated_at INTEGER NOT NULL
             );
             """,
+            "CREATE TABLE IF NOT EXISTS reading_notes(id TEXT PRIMARY KEY,uid TEXT NOT NULL,data_json TEXT NOT NULL,time INTEGER NOT NULL);",
+            "CREATE TABLE IF NOT EXISTS tavern_edits(revision TEXT PRIMARY KEY,uid TEXT NOT NULL REFERENCES tavern_resources(uid),saved_at INTEGER NOT NULL,content TEXT NOT NULL);",
             "CREATE INDEX IF NOT EXISTS idx_tavern_sessions_updated ON tavern_sessions(updated_at);",
             "CREATE INDEX IF NOT EXISTS idx_works_favorite ON works (favorite);",
             "CREATE INDEX IF NOT EXISTS idx_chapters_fetch ON chapters (date_fetch);",

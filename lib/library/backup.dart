@@ -41,6 +41,7 @@ class BackupOptions {
 }
 
 class RestoreReport {
+  List<String> skipped = [];
   int categories = 0;
   int favorites = 0;
   int chapters = 0;
@@ -48,13 +49,20 @@ class RestoreReport {
   bool settings = false;
   int sources = 0;
   int subscriptions = 0;
+  int notes = 0;
+  int tavernResources = 0;
+  int tavernSessions = 0;
   List<({String key, String url})> sourcesToInstall = [];
 
   String get summary => [
+    if (skipped.isNotEmpty) '${tr('未恢复的项目')} · ${skipped.join(', ')}',
     if (favorites > 0) tr('收藏 {value0}', {'value0': favorites}),
     if (categories > 0) tr('分类 {value0}', {'value0': categories}),
     if (chapters > 0) tr('章节进度 {value0}', {'value0': chapters}),
     if (history > 0) tr('历史 {value0}', {'value0': history}),
+    if (notes > 0) '${tr('标注')} $notes',
+    if (tavernResources > 0) '${tr('酒馆')} $tavernResources',
+    if (tavernSessions > 0) '${tr('会话')} $tavernSessions',
     if (settings) tr('设置'),
     if (sources > 0) tr('站点设置 {value0}', {'value0': sources}),
     if (subscriptions > 0) tr('订阅 {value0}', {'value0': subscriptions}),
@@ -99,7 +107,7 @@ class BackupService {
         'tavern': await exportTavernBackup(Library.instance.db),
       if (options.sources)
         'sources': await SourceManager.instance.exportJson(
-          credentials: options.credentials,
+          credentials: options.credentials && !options.automatic,
         ),
     };
     if (!options.library) return Isolate.run(() => encode(json));
@@ -291,6 +299,15 @@ class BackupService {
       final json = await Isolate.run(() => decode(bytes));
       validateBackup(json);
       final report = RestoreReport();
+      if (json['webBackup'] is Map) {
+        final omissions = json['unmappedForNative'];
+        report.skipped = omissions is List
+            ? omissions
+                  .whereType<String>()
+                  .where((s) => RegExp(r'^[A-Za-z.]{1,48}$').hasMatch(s))
+                  .toList()
+            : ['webBackup'];
+      }
       final lib = json['library'];
       final files = <String, Object?>{};
       final cookies =
@@ -306,6 +323,7 @@ class BackupService {
         report.settings = true;
       }
       if (json.containsKey('readingNotes')) {
+        report.notes = (json['readingNotes'] as List).length;
         files['reading_notes.json'] = ReadingNotes.instance.prepareMerge(
           json['readingNotes'],
         );
@@ -326,6 +344,8 @@ class BackupService {
       await RestoreTransaction.apply(Library.instance.db, files, () async {
         if (json['tavern'] case final data?) {
           await mergeTavernBackup(Library.instance.db, data);
+          report.tavernResources = (data['resources'] as List).length;
+          report.tavernSessions = (data['sessions'] as List).length;
         }
         if (json['subscriptions'] case final data?) {
           await SubscriptionStore.instance.merge(data);

@@ -10,6 +10,8 @@ using Park.Core;
 using Park.Core.Configuration;
 using Park.Core.Diagnostics;
 using Park.Core.Localization;
+using Park.Core.Models;
+using System.Text.Json.Nodes;
 using Park.Engine.Sources;
 using Park.Library;
 using Windows.ApplicationModel.DataTransfer;
@@ -37,6 +39,9 @@ public static class LibraryAndSettingsViews
             topRow.Children.Add(ParkKit.TonalButton(L.Tr("收藏"), selected: mode == "favorites", onClick: () => { mode = "favorites"; _ = RefreshAsync(); }));
             topRow.Children.Add(ParkKit.TonalButton(L.Tr("历史"), selected: mode == "history", onClick: () => { mode = "history"; _ = RefreshAsync(); }));
 
+            topRow.Children.Add(ParkKit.TonalButton(L.Tr("标注"), selected: mode == "notes", onClick: () => { mode = "notes"; _ = RefreshAsync(); }));
+            topRow.Children.Add(ParkKit.TonalButton(L.Tr("酒馆"), selected: mode == "tavern", onClick: () => { mode = "tavern"; _ = RefreshAsync(); }));
+
             var categories = await AppHost.Instance.Library.GetCategoriesAsync();
             if (mode == "favorites" && categories.Count > 0)
             {
@@ -49,6 +54,15 @@ public static class LibraryAndSettingsViews
             }
 
             bodyHost.Children.Clear();
+            if (mode is "tavern" or "notes")
+            {
+                var isTavern = mode == "tavern";
+                var cards = isTavern ? await AppHost.Instance.Backups.SavedCardsAsync() : await AppHost.Instance.Backups.AnnotatedWorksAsync();
+                foreach (var row in cards.OfType<JsonObject>())
+                    bodyHost.Children.Add(WorkCardBuilder.CreateListRow(WorkItem.FromJson(row["source"]!.ToString(),row,isTavern ? "tavern" : "novel"),callbacks));
+                if (cards.Count == 0) bodyHost.Children.Add(ParkKit.EmptyState("\uE8F1",L.Tr(isTavern ? "酒馆" : "标注"),L.Tr("没有结果")));
+                return;
+            }
             if (mode == "favorites")
             {
                 var favs = await AppHost.Instance.Library.GetFavoritesAsync(categoryFilter: categoryFilter);
@@ -491,9 +505,7 @@ public static class LibraryAndSettingsViews
                 if (file is null) return;
 
                 var bytes = await File.ReadAllBytesAsync(file.Path);
-                var report = await AppHost.Instance.Backups.RestoreAsync(
-                    bytes,
-                    srcJson => AppHost.Instance.Sources.ImportBackupJsonAsync(srcJson));
+                var report = await AppHost.Instance.RestoreBackupAsync(bytes);
                 backupFeedback.Text = L.Tr("合并恢复完成：{summary}", new Dictionary<string, object?> { ["summary"] = report.Summary });
             }
             catch (Exception ex)

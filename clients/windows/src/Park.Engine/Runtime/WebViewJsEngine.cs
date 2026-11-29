@@ -103,7 +103,8 @@ public sealed class WebViewJsEngine : IAsyncDisposable
     public static string BuildGameProfileName(string sourceKey, string storageId)
     {
         var digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{sourceKey}:{storageId}")));
-        return $"park_game_{digest}";
+        // WebView2 limits the complete profile name to 64 ASCII characters.
+        return $"park_game_{digest[..54]}";
     }
 
     /// <summary>

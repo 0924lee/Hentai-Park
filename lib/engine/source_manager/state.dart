@@ -84,7 +84,7 @@ mixin _SourceState on _SourceRegistry {
             ],
             'settings': {
               for (final key in {..._sources.keys, ..._state.keys})
-                key: settingsOf(key),
+                key: credentials ? settingsOf(key) : _ordinarySettings(key),
             },
             if (credentials)
               'data': {
@@ -96,6 +96,22 @@ mixin _SourceState on _SourceRegistry {
           }),
         ) as Map).cast<String, dynamic>();
       }, invalidate: false);
+
+  Map<String, dynamic> _ordinarySettings(String key) {
+    final passwords = {
+      for (final field in manifest(key)?.settings ?? <OptionDef>[])
+        if (field.type == 'password') field.key,
+    };
+    final privateKey = RegExp(
+      r'password|passwd|secret|token|cookie|credential|managedAccount|api.?key',
+      caseSensitive: false,
+    );
+    return {
+      for (final entry in settingsOf(key).entries)
+        if (!passwords.contains(entry.key) && !privateKey.hasMatch(entry.key))
+          entry.key: entry.value,
+    };
+  }
 
   Future<
     ({
@@ -161,7 +177,8 @@ mixin _SourceState on _SourceRegistry {
                 ...d.cast<String, dynamic>(),
               };
       }
-      if (cookieData[key] case final Map snapshot) {
+      if (cookieData.containsKey(key)) {
+        final snapshot = normalizeCookieSnapshot(cookieData[key]);
         final installed = manifest(key);
         if (installed == null) {
           state['restoreCookies'] = snapshot;
@@ -317,7 +334,7 @@ void _validateImport(Map<String, dynamic> json) {
     if (cookies is! Map) throw const FormatException('备份数据无效');
     for (final entry in cookies.entries) {
       if (!isSourceKey(entry.key)) throw const FormatException('备份数据无效');
-      CookieStore.validateSnapshot(entry.value);
+      normalizeCookieSnapshot(entry.value);
     }
   }
   for (final name in ['settings', 'data']) {

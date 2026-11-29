@@ -1,3 +1,6 @@
+using System.Text.Json.Nodes;
+using Park.Engine.Network;
+using Park.Engine.Runtime;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
@@ -129,11 +132,15 @@ public static class WorkDetailAndReadersViews
             try
             {
                 var srcRec = AppHost.Instance.Sources.GetSource(initialWork.Source);
-                var detail = await AppHost.Instance.Sources.FetchDetailAsync(initialWork.Source, initialWork.Id, initialWork);
+                var savedCard = initialWork.MediaKind == "tavern" ? (await AppHost.Instance.Backups.CardForAsync(initialWork.Uid)).FirstOrDefault() : null;
+                var detail = savedCard != null
+                    ? new WorkDetail(initialWork,"","",[],null,"_",[],[],[],[])
+                    : await AppHost.Instance.Sources.FetchDetailAsync(initialWork.Source, initialWork.Id, initialWork);
                 var isFav = await AppHost.Instance.Library.IsFavoriteAsync(detail.Item.Source, detail.Item.Id);
                 var chProgress = await AppHost.Instance.Library.GetChapterProgressAsync(detail.Item.Source, detail.Item.Id);
-                var recentHist = (await AppHost.Instance.Library.GetHistoryAsync(50))
-                    .FirstOrDefault(h => h.Item.Source == detail.Item.Source && h.Item.Id == detail.Item.Id);
+                var notes = await AppHost.Instance.Backups.NotesForAsync(detail.Item.Uid);
+                var recentHist = (await AppHost.Instance.Library.GetHistoryAsync(1,
+                    source: detail.Item.Source, workId: detail.Item.Id)).FirstOrDefault();
 
                 stageHost.DispatcherQueue.TryEnqueue(() =>
                 {
@@ -204,7 +211,8 @@ public static class WorkDetailAndReadersViews
                     {
                         "video" or "voice" => L.Tr("播放"),
                         "novel" => L.Tr("阅读"),
-                        "article" => L.Tr("阅读"),
+                        "game" => srcRec?.Manifest.Capabilities.OnlineGame == true ? L.Tr("开始游戏") : L.Tr("游戏资源"),
+                        "tavern" => L.Tr("酒馆"),
                         _ => L.Tr("阅读"),
                     };
 
@@ -212,6 +220,10 @@ public static class WorkDetailAndReadersViews
                     {
                         OpenConsumptionView(detail, continueTarget.ChapterId, continueTarget.ChapterTitle, continueTarget.Page, continueTarget.PositionSeconds, hostWindow);
                     }));
+
+                    if (detail.Item.MediaKind == "game" && srcRec?.Manifest.Capabilities is { OnlineGame: true, GameResources: true })
+                        actionRow.Children.Add(ParkKit.TonalButton(L.Tr("游戏资源"), onClick: () =>
+                            hostWindow.NavigatePrimary(() => SpecialContent(detail, "gameResources"))));
 
                     var favBtn = ParkKit.TonalButton(L.Tr("收藏"), isFav ? "\uE735" : "\uE734", selected: isFav);
                     favBtn.Click += async (_, _) =>
@@ -259,37 +271,17 @@ public static class WorkDetailAndReadersViews
                     heroGrid.Children.Add(rightCol);
                     outer.Children.Add(heroGrid);
 
-                    // Article Sequential Blocks (for type: 'article' feed posts)
-                    if (detail.Blocks.Count > 0)
+                    foreach (var note in notes.OfType<JsonObject>())
                     {
-                        var articleStack = new StackPanel { Spacing = 14, MaxWidth = 820 };
-                        foreach (var blk in detail.Blocks)
-                        {
-                            if (blk.Type == "text" && !string.IsNullOrWhiteSpace(blk.Text))
-                            {
-                                articleStack.Children.Add(new TextBlock
-                                {
-                                    Text = blk.Text,
-                                    FontFamily = ParkTheme.SansFont,
-                                    FontSize = 15,
-                                    LineHeight = 26,
-                                    Foreground = ParkTheme.Brush(c.OnSurface),
-                                    TextWrapping = TextWrapping.Wrap,
-                                    IsTextSelectionEnabled = true,
-                                });
-                            }
-                            else if (blk.Type == "image" && !string.IsNullOrEmpty(blk.Url))
-                            {
-                                var blkImg = new Image { MaxHeight = 680, Stretch = Stretch.Uniform };
-                                _ = WorkCardBuilder.LoadCoverIntoImageAsync(srcRec?.Manifest, blk.Url, blkImg);
-                                articleStack.Children.Add(blkImg);
-                            }
-                        }
-                        outer.Children.Add(articleStack);
+                        var label = note["note"]?.ToString();
+                        if (string.IsNullOrEmpty(label)) label = note["quote"]?.ToString();
+                        var chapter = note["chapterId"]!.GetValue<string>();
+                        outer.Children.Add(ParkKit.TonalButton(label is {Length: >0} ? label : L.Tr("标注"), onClick: () =>
+                            hostWindow.NavigatePrimary(() => CreateNovelReaderView(detail,chapter,chapter,hostWindow,note["offset"]!.GetValue<int>()))));
                     }
 
                     // Chapters / Episodes List
-                    if (detail.EffectiveChapters.Count > 0 && detail.Blocks.Count == 0)
+                    if (detail.EffectiveChapters.Count > 0 && detail.Item.MediaKind is ("novel" or "comic" or "voice" or "video"))
                     {
                         var chRows = detail.EffectiveChapters.Select(ch =>
                         {
@@ -361,18 +353,213 @@ public static class WorkDetailAndReadersViews
         int startPositionSec,
         MainWindow hostWindow)
     {
-        if (detail.Item.MediaKind == "novel")
+        var caps = AppHost.Instance.Sources.GetSource(detail.Item.Source)?.Manifest.Capabilities;
+        hostWindow.NavigatePrimary(() => detail.Item.MediaKind switch
         {
-            hostWindow.NavigatePrimary(() => CreateNovelReaderView(detail, chapterId, chapterTitle, hostWindow));
-        }
-        else if (detail.Item.MediaKind is "video" or "voice")
+            "novel" when caps?.TextChapter == true => CreateNovelReaderView(detail, chapterId, chapterTitle, hostWindow, startPage),
+            "video" or "voice" when caps?.Videos == true => CreateMediaPlayerView(detail, chapterId, chapterTitle, startPositionSec, hostWindow),
+            "comic" when caps?.Chapter == true => CreateComicReaderView(detail, chapterId, chapterTitle, startPage, hostWindow),
+            "article" when detail.Blocks.Count > 0 => ArticleBody(detail),
+            "tavern" => SpecialContent(detail, "tavernAsset"),
+            "game" when caps?.OnlineGame == true => SpecialContent(detail, "onlineGame"),
+            "game" when caps?.GameResources == true => SpecialContent(detail, "gameResources"),
+            _ => ParkKit.EmptyState("\uE783", L.Tr("站点不支持此操作"), detail.Item.Title)
+        });
+    }
+
+    private static FrameworkElement ArticleBody(WorkDetail detail)
+    {
+        var c = ParkTheme.Current;
+        var articleStack = new StackPanel { Spacing = 14, MaxWidth = 820 };
+        foreach (var blk in detail.Blocks)
         {
-            hostWindow.NavigatePrimary(() => CreateMediaPlayerView(detail, chapterId, chapterTitle, startPositionSec, hostWindow));
+            if (blk.Type == "text" && !string.IsNullOrWhiteSpace(blk.Text))
+            {
+                articleStack.Children.Add(new TextBlock
+                {
+                    Text = blk.Text,
+                    FontFamily = ParkTheme.SansFont,
+                    FontSize = 15,
+                    LineHeight = 26,
+                    Foreground = ParkTheme.Brush(c.OnSurface),
+                    TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true,
+                });
+            }
+            else if (blk.Type == "image" && !string.IsNullOrEmpty(blk.Url))
+            {
+                var blkImg = new Image { MaxHeight = 680, Stretch = Stretch.Uniform };
+                _ = WorkCardBuilder.LoadCoverIntoImageAsync(AppHost.Instance.Sources.GetSource(detail.Item.Source)?.Manifest, blk.Url, blkImg);
+                articleStack.Children.Add(blkImg);
+            }
         }
-        else
+        return new ScrollViewer { Content = articleStack };
+    }
+
+    private static Button GameChannelButton(WorkItem item, JsonObject resource, JsonObject channel)
+    {
+        var label = string.Join(" · ", new[] { resource["title"], channel["label"], channel["size"] }.Where(n => n != null));
+        var expired = resource["status"]?.ToString() == "expired" || channel["status"]?.ToString() == "expired";
+        var button = ParkKit.TonalButton(expired ? $"{label} · {L.Tr("已失效")}" : label);
+        button.IsEnabled = !expired;
+        button.Click += async (_, _) =>
         {
-            hostWindow.NavigatePrimary(() => CreateComicReaderView(detail, chapterId, chapterTitle, startPage, hostWindow));
+            button.IsEnabled = false;
+            var dialog = new ContentDialog { XamlRoot = button.XamlRoot, Title = label, CloseButtonText = L.Tr("关闭") };
+            try
+            {
+                if (AppHost.Instance.Sources.GetSource(item.Source)?.Manifest.Capabilities.ResolveGameResource != true)
+                    throw new SourceError("UNSUPPORTED", "站点不支持此操作");
+                if (channel["requiresReply"]?.GetValue<bool>() == true)
+                {
+                    var reply = channel["replyText"]?.ToString();
+                    if (string.IsNullOrWhiteSpace(reply)) throw new InvalidOperationException();
+                    var confirm = new ContentDialog { XamlRoot = button.XamlRoot, Title = L.Tr("以你的账号发帖？"),
+                        Content = $"{item.Title}\n\n{L.Tr("回复内容")}\n{reply}", PrimaryButtonText = L.Tr("回复并获取链接"), CloseButtonText = L.Tr("取消") };
+                    if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+                }
+                var result = await AppHost.Instance.Sources.ResolveGameChannelAsync(item,
+                    resource["id"]!.ToString(), channel["id"]!.ToString());
+                var urls = result?["urls"] is JsonArray list ? list.Select(n => n?.ToString()).ToList() : [];
+                if (urls.Count == 0) urls.Add(result?["url"]?.ToString());
+                var fields = new List<string>();
+                for (var i = 0; i < urls.Count; i++)
+                {
+                    if (!Uri.TryCreate(urls[i], UriKind.Absolute, out var uri) ||
+                        uri.Scheme is not ("https" or "http" or "ftp" or "ftps" or "magnet" or "ed2k" or "thunder"))
+                        throw new FormatException();
+                    fields.Add(urls[i]!);
+                    var code = result?["extractionCodes"] is JsonArray codes && i < codes.Count ? codes[i]?.ToString() : null;
+                    if (string.IsNullOrEmpty(code)) code = result?["extractionCode"]?.ToString();
+                    if (!string.IsNullOrEmpty(code)) fields.Add($"{L.Tr("提取码")} · {code}");
+                }
+                if (result?["archivePassword"]?.ToString() is { Length: > 0 } password)
+                    fields.Add($"{L.Tr("解压密码")} · {password}");
+                dialog.Content = new TextBlock { Text = string.Join("\n", fields), IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap };
+            }
+            catch (SourceError error) { dialog.Content = L.TranslatePlugin(AppHost.Instance.Sources.GetSource(item.Source)?.Manifest.I18n, error.RawMessage, error.Params); }
+            catch { dialog.Content = L.Tr("无法打开链接"); }
+            finally { button.IsEnabled = true; }
+            await dialog.ShowAsync();
+        };
+        return button;
+    }
+
+    private static FrameworkElement SpecialContent(WorkDetail detail, string method)
+    {
+        var body = new StackPanel { Spacing = 12 };
+        var scroll = new ScrollViewer { Content = body };
+        void Text(string value) => body.Children.Add(new TextBlock { Text=value, TextWrapping=TextWrapping.Wrap, IsTextSelectionEnabled=true });
+        void ShowSession(JsonNode session)
+        {
+            body.Children.Clear();
+            Text(session["title"]!.ToString());
+            foreach (var message in session["messages"]!.AsArray())
+                Text(message!["content"]!.ToString());
+            Text(L.Tr("Windows 可查看角色资源和会话，生成回复需使用其他客户端。"));
         }
+        async Task Load()
+        {
+            try
+            {
+                if (method == "tavernAsset")
+                {
+                    var sessions = await AppHost.Instance.Backups.SessionsForAsync(detail.Item.Uid);
+                    foreach (var session in sessions.OfType<JsonObject>())
+                        body.Children.Add(ParkKit.TonalButton(session["title"]!.ToString(), onClick: () => ShowSession(session)));
+
+                }
+                var saved = method == "tavernAsset" ? (await AppHost.Instance.Backups.CardForAsync(detail.Item.Uid)).FirstOrDefault() : null;
+                var value = saved ?? await AppHost.Instance.Sources.OpenSpecialContentAsync(detail.Item,method);
+                if (method == "gameResources")
+                {
+                    foreach (var resource in value!.AsArray().OfType<JsonObject>())
+                        foreach (var channel in resource["channels"]!.AsArray().OfType<JsonObject>())
+                            body.Children.Add(GameChannelButton(detail.Item, resource, channel));
+                    if (body.Children.Count == 0) Text(L.Tr("暂无内容"));
+                }
+                else if (method == "onlineGame")
+                {
+                    var manifest = AppHost.Instance.Sources.GetSource(detail.Item.Source)!.Manifest;
+                    bool Allowed(Uri uri) => uri.Scheme == "https" && uri.Port == 443 && uri.UserInfo.Length == 0 &&
+                        PublicAddressValidator.HostInDomains(uri.IdnHost,manifest.Domains);
+                    if (value?["kind"]?.ToString() != "html" || !Uri.TryCreate(value["url"]?.ToString(),UriKind.Absolute,out var url) || !Allowed(url))
+                    { Text(L.Tr("该游戏暂不支持，请在原站打开")); return; }
+                    var game = new Window { Title = detail.Item.Title };
+                    var surface = new Grid();
+                    game.Content = surface;
+                    var env = await AppHost.Instance.JsEngine.EnsureEnvironmentAsync();
+                    var options = env.CreateCoreWebView2ControllerOptions();
+                    options.ProfileName = WebViewJsEngine.BuildGameProfileName(detail.Item.Source,value["storageId"]?.ToString() ?? detail.Item.Id);
+                    var controller = await env.CreateCoreWebView2ControllerAsync(WinRT.Interop.WindowNative.GetWindowHandle(game), options);
+                    var core = controller.CoreWebView2;
+                    var closed = false;
+                    game.Closed += (_,_) => { closed = true; controller.Close(); };
+                    if (core.Profile.ProfileName != options.ProfileName) { game.Close(); throw new InvalidOperationException(L.Tr("该游戏暂不支持，请在原站打开")); }
+                    core.NavigationStarting += (_, e) => e.Cancel = !Uri.TryCreate(e.Uri,UriKind.Absolute,out var next) || !Allowed(next) || next.Host != url.Host;
+                    core.Settings.IsWebMessageEnabled = false;
+                    core.Settings.AreHostObjectsAllowed = false;
+                    core.AddWebResourceRequestedFilter("*", Microsoft.Web.WebView2.Core.CoreWebView2WebResourceContext.All);
+                    core.WebResourceRequested += (_, e) => {
+                        if (!Uri.TryCreate(e.Request.Uri, UriKind.Absolute, out var requested) || !Allowed(requested))
+                            e.Response = env.CreateWebResourceResponse(Stream.Null,403,"Blocked","");
+                    };
+                    core.NewWindowRequested += (_,e) => e.Handled = true;
+                    core.PermissionRequested += (_,e) => e.State = Microsoft.Web.WebView2.Core.CoreWebView2PermissionState.Deny;
+                    core.DownloadStarting += (_,e) => e.Cancel = true;
+                    void Resize()
+                    {
+                        var size = game.AppWindow.ClientSize;
+                        controller.Bounds = new System.Drawing.Rectangle(0,0,size.Width,size.Height);
+                    }
+                    surface.SizeChanged += (_,_) => Resize();
+                    game.Activate();
+                    Resize();
+                    controller.IsVisible = true;
+                    scroll.Unloaded += (_,_) => { if (!closed) game.Close(); };
+                    core.Navigate(url.AbsoluteUri);
+                    Text(detail.Item.Title);
+                }
+                else
+                {
+                    var card = value?["data"];
+                    var format = value?["format"]?.ToString() ?? "json";
+                    byte[]? original = null;
+                    if (value?["format"]?.ToString() == "png")
+                    {
+                        var uri = new Uri(value["url"]!.GetValue<string>());
+                        var domains = AppHost.Instance.Sources.GetSource(detail.Item.Source)!.Manifest.Domains;
+                        var bytes = await AppHost.Instance.Http.DownloadBytesValidatedAsync(uri,null,12 * 1024 * 1024,CancellationToken.None,domains);
+                        card = ReadingAndTavernBackup.DecodeCard("png",bytes);
+                        original = bytes;
+                    }
+                    var fields = card?["data"] ?? card;
+                    if (saved == null && card != null) original ??= System.Text.Encoding.UTF8.GetBytes(card.ToJsonString());
+                    Text(fields?["name"]?.ToString() ?? detail.Item.Title);
+                    if (fields?["entries"] is JsonNode entries) Text(entries.ToJsonString());
+                    else Text(fields?["description"]?.ToString() ?? fields?["first_mes"]?.ToString() ?? L.Tr("暂无内容"));
+                    if (value?["kind"]?.ToString() == "character" && card is JsonObject character)
+                    {
+                        var start = ParkKit.TonalButton(L.Tr("开始对话"));
+                        start.Click += async (_,_) => {
+                            start.IsEnabled = false;
+                            try { ShowSession(await AppHost.Instance.Backups.StartConversationAsync(detail.Item,character,format,original)); }
+                            catch (Exception ex) { Text(ex.Message); start.IsEnabled = true; }
+                        };
+                        body.Children.Add(start);
+                    }
+                    Text(L.Tr("Windows 可查看角色资源和会话，生成回复需使用其他客户端。"));
+                }
+            }
+            catch (SourceError error)
+            {
+                scroll.Content = body;
+                Text(L.TranslatePlugin(AppHost.Instance.Sources.GetSource(detail.Item.Source)?.Manifest.I18n, error.RawMessage, error.Params));
+            }
+            catch (Exception ex) { scroll.Content = body; Text(ex.Message); }
+        }
+        scroll.Loaded += async (_,_) => await Load();
+        return scroll;
     }
 
     public static FrameworkElement CreateComicReaderView(
@@ -533,7 +720,7 @@ public static class WorkDetailAndReadersViews
                 chromeBar.Visibility = chromeBar.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
         };
 
-        _ = Task.Run(async () =>
+        async Task LoadContentAsync()
         {
             try
             {
@@ -552,7 +739,8 @@ public static class WorkDetailAndReadersViews
                     canvasHost.Children.Add(ParkKit.EmptyState("\uE783", ex.Message, detail.Item.Title));
                 });
             }
-        });
+        }
+        _ = LoadContentAsync();
 
         return root;
     }
@@ -561,7 +749,7 @@ public static class WorkDetailAndReadersViews
         WorkDetail detail,
         string chapterId,
         string chapterTitle,
-        MainWindow hostWindow)
+        MainWindow hostWindow, int offset = 0)
     {
         var c = ParkTheme.Current;
         var twoCol = AppSettings.Instance.NovelTwoColumn;
@@ -600,13 +788,14 @@ public static class WorkDetailAndReadersViews
             var fontSize = AppSettings.Instance.NovelFontSize;
             var font = AppSettings.Instance.NovelFont == "serif" ? ParkTheme.SerifFont : ParkTheme.SansFont;
 
-            if (!twoCol || loadedText.Paragraphs.Count < 4)
+            if (offset > 0 || !twoCol || loadedText.Paragraphs.Count < 4)
             {
                 var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
                 var sp = new StackPanel { Spacing = 14, MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Center };
+                var position = 0;
                 foreach (var para in loadedText.Paragraphs)
                 {
-                    sp.Children.Add(new TextBlock
+                    var paragraph = new TextBlock
                     {
                         Text = "　　" + para,
                         FontFamily = font,
@@ -615,7 +804,18 @@ public static class WorkDetailAndReadersViews
                         Foreground = ParkTheme.Brush(c.OnSurface),
                         TextWrapping = TextWrapping.Wrap,
                         IsTextSelectionEnabled = true,
-                    });
+                    };
+                    sp.Children.Add(paragraph);
+                    if (offset > 0 && offset >= position && offset < position + para.Length + 2)
+                    {
+                        var at = Math.Min(para.Length, offset-position)+2;
+                        paragraph.Loaded += (_,_) => {
+                            var pointer = paragraph.Inlines[0].ContentStart.GetPositionAtOffset(at, Microsoft.UI.Xaml.Documents.LogicalDirection.Forward);
+                            var rect = pointer.GetCharacterRect(Microsoft.UI.Xaml.Documents.LogicalDirection.Forward);
+                            paragraph.StartBringIntoView(new BringIntoViewOptions { TargetRect = rect });
+                        };
+                    }
+                    position += para.Length + 2;
                 }
                 sv.Content = sp;
                 bodyHost.Child = sv;
@@ -687,12 +887,12 @@ public static class WorkDetailAndReadersViews
 
         outer.Unloaded += (_, _) => synth?.Dispose();
 
-        _ = Task.Run(async () =>
+        async Task LoadContentAsync()
         {
             try
             {
                 var data = await AppHost.Instance.Sources.FetchNovelChapterAsync(detail.Item.Source, detail.Item.Id, chapterId);
-                await AppHost.Instance.Library.RecordReadingProgressAsync(detail.Item, chapterId, chapterTitle, 0, data.FullText.Length, false);
+                await AppHost.Instance.Library.RecordReadingProgressAsync(detail.Item, chapterId, chapterTitle, offset, data.FullText.Length, false);
                 outer.DispatcherQueue.TryEnqueue(() =>
                 {
                     loadedText = data;
@@ -706,7 +906,8 @@ public static class WorkDetailAndReadersViews
                     bodyHost.Child = ParkKit.EmptyState("\uE783", ex.Message, chapterTitle);
                 });
             }
-        });
+        }
+        _ = LoadContentAsync();
 
         return outer;
     }
@@ -843,13 +1044,13 @@ public static class WorkDetailAndReadersViews
                 AppHost.Instance.MediaProxy.RevokeSession(activeMediaToken);
         };
 
-        _ = Task.Run(async () =>
+        async Task LoadContentAsync()
         {
             try
             {
                 var streams = await AppHost.Instance.Sources.FetchVideosAsync(detail.Item.Source, detail.Item.Id, episodeId);
                 var chosen = streams.FirstOrDefault(s => s.Preferred) ?? streams.OrderByDescending(s => s.Quality).FirstOrDefault();
-                if (chosen is null || !Uri.TryCreate(chosen.Url, UriKind.Absolute, out var upUri)) return;
+                if (chosen is null || !Uri.TryCreate(chosen.Url, UriKind.Absolute, out var upUri)) throw new InvalidOperationException(L.Tr("播放器地址暂不可用"));
 
                 var reg = AppHost.Instance.MediaProxy.RegisterSession(upUri, chosen.Headers, chosen.Format);
                 activeMediaToken = reg.SessionId;
@@ -862,11 +1063,12 @@ public static class WorkDetailAndReadersViews
                     rootGrid.Focus(FocusState.Programmatic);
                 });
             }
-            catch
+            catch (Exception ex)
             {
-                // Error logged via AppLog inside SourceManager
+                stageCol.Children.Add(ParkKit.EmptyState("\uE783",ex.Message,episodeTitle));
             }
-        });
+        }
+        _ = LoadContentAsync();
 
         return rootGrid;
     }

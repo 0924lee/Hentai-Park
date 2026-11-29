@@ -309,7 +309,8 @@ public sealed class ParkHttpService : IDisposable
         Uri uri,
         IReadOnlyDictionary<string, string>? headers,
         int maxBytes,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlyList<string>? allowedDomains = null)
     {
         if (uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo) || (!uri.IsDefaultPort && uri.Port != 443))
             throw new SourceError("BLOCKED", "仅允许公网 HTTPS 443 媒体地址");
@@ -321,6 +322,8 @@ public sealed class ParkHttpService : IDisposable
 
         for (var hop = 0; hop <= 5; hop++)
         {
+            if (allowedDomains != null && (currentUri.Port != 443 || !PublicAddressValidator.HostInDomains(currentUri.Host, allowedDomains)))
+                throw new SourceError("BLOCKED", "重定向地址不被允许");
             var invoker = GetOrCreateSharedInvoker();
             using var req = new HttpRequestMessage(HttpMethod.Get, currentUri);
             req.Headers.TryAddWithoutValidation("User-Agent", DefaultUserAgent);

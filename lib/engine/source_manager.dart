@@ -32,6 +32,7 @@ import 'background_downloads.dart';
 import 'browser_image_search.dart';
 import 'browser_storage.dart';
 import 'cancellation.dart';
+import 'cookie_snapshot.dart';
 import 'cookie_store.dart';
 import 'domains.dart';
 import 'home_cache.dart';

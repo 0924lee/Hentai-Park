@@ -38,6 +38,9 @@ public sealed class SourceManager
     private readonly ConcurrentDictionary<string, InstalledSourceRecord> _records = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, JsonObject> _sourceSettings = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, JsonObject> _sourceStore = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, JsonNode> _pendingCookies = new(StringComparer.Ordinal);
+    private readonly Park.Core.Lifecycle.SerialExecutor _stateWrites = new();
+    public Task FlushStateAsync() => _stateWrites.Settled;
     private List<string>? _speedSortedKeys;
 
     public nint HostWindowHandle { get; set; }
@@ -106,10 +109,15 @@ public sealed class SourceManager
 
             var scriptBytes = await File.ReadAllBytesAsync(scriptPath, ct).ConfigureAwait(false);
             var sha = Convert.ToHexStringLower(SHA256.HashData(scriptBytes));
-            var cacheKey = $"{key}:{sha}:{runtimeHash}";
+            var cacheKey = $"2:{key}:{sha}:{runtimeHash}";
 
             SourceManifest manifest;
-            if (cachedManifests[cacheKey] is JsonObject hitObj)
+            if (entry.TryGetProperty("scriptSha256",out var digest) && digest.GetString() == sha &&
+                entry.TryGetProperty("manifest",out var declared))
+            {
+                manifest = SourceManifest.FromJson(JsonNode.Parse(declared.GetRawText())!.AsObject());
+            }
+            else if (cachedManifests[cacheKey] is JsonObject hitObj)
             {
                 manifest = SourceManifest.FromJson(hitObj);
             }
@@ -131,6 +139,14 @@ public sealed class SourceManager
                 Enabled = GetSavedEnabledState(key),
                 IsBuiltIn = true,
             };
+        }
+
+        foreach (var (key, snapshot) in _pendingCookies)
+        {
+            if (!_records.TryGetValue(key, out var record)) continue;
+            await _cookies.ImportValidatedAsync(key, snapshot, record.Manifest.Domains, ct);
+            _pendingCookies.TryRemove(key, out _);
+            await SaveSourceStateFileAsync(key, ct);
         }
 
         if (cacheDirty)
@@ -489,7 +505,18 @@ public sealed class SourceManager
         var root = new JsonObject();
         var settingsMap = new JsonObject();
         foreach (var (k, v) in _sourceSettings)
-            settingsMap[k] = v.DeepClone();
+        {
+            var ordinary = (JsonObject)v.DeepClone();
+            if (!includeCredentials)
+            {
+                var declared = GetSource(k)?.Manifest.Settings;
+                foreach (var key in v.Select(pair => pair.Key))
+                    if (declared?.Any(setting => setting.Key == key && setting.Type == "password") == true ||
+                        Regex.IsMatch(key,"password|passwd|secret|token|cookie|credential|managedAccount|api.?key",RegexOptions.IgnoreCase))
+                        ordinary.Remove(key);
+            }
+            settingsMap[k] = ordinary;
+        }
         root["settings"] = settingsMap;
 
         if (includeCredentials)
@@ -498,13 +525,27 @@ public sealed class SourceManager
             foreach (var (k, v) in _sourceStore)
                 dataMap[k] = v.DeepClone();
             root["data"] = dataMap;
-            root["cookies"] = _cookies.ExportAll();
+            var current = _cookies.ExportAll();
+            var snapshots = new JsonObject();
+            foreach (var key in _records.Keys) snapshots[key] = current[key]?.DeepClone() ?? new JsonObject();
+            foreach (var (key, pending) in _pendingCookies) snapshots[key] = pending.DeepClone();
+            root["cookies"] = snapshots;
         }
         return Task.FromResult(root);
     }
 
     public async Task<int> ImportBackupJsonAsync(JsonObject sourcesObj, CancellationToken ct = default)
     {
+        // The filesystem is case insensitive. Do not let two distinct plugin identities
+        // restore into the same state file, including a previously uninstalled source.
+        var keys = _records.Keys.Concat(_sourceSettings.Keys).Concat(_sourceStore.Keys).Concat(_pendingCookies.Keys)
+            .Concat(new[] { "settings","data","cookies" }.SelectMany(section =>
+                (sourcesObj[section]?.AsObject() ?? new JsonObject()).Select(entry => entry.Key)))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        if (keys.Distinct(StringComparer.OrdinalIgnoreCase).Count() != keys.Length ||
+            keys.Any(key => key.Equals("_app",StringComparison.OrdinalIgnoreCase) ||
+                !Regex.IsMatch(key,@"^[A-Za-z0-9_-]{1,100}\z")))
+            throw new FormatException("Invalid source identity");
         var count = 0;
         if (sourcesObj["settings"] is JsonObject settingsMap)
         {
@@ -512,7 +553,10 @@ public sealed class SourceManager
             {
                 if (v is JsonObject obj)
                 {
-                    _sourceSettings[k] = (JsonObject)obj.DeepClone();
+                    var merged = _sourceSettings.TryGetValue(k,out var existing) ? (JsonObject)existing.DeepClone() : new JsonObject();
+                    foreach (var (field,value) in obj) merged[field] = value?.DeepClone();
+                    _sourceSettings[k] = merged;
+                    if (_records.TryGetValue(k, out var record)) record.Enabled = GetSavedEnabledState(k);
                     await SaveSourceStateFileAsync(k, ct).ConfigureAwait(false);
                     count++;
                 }
@@ -525,7 +569,10 @@ public sealed class SourceManager
             {
                 if (v is JsonObject obj)
                 {
-                    _sourceStore[k] = (JsonObject)obj.DeepClone();
+                    var replace = sourcesObj["cookies"] is JsonObject jars && jars.ContainsKey(k);
+                    var merged = !replace && _sourceStore.TryGetValue(k,out var existing) ? (JsonObject)existing.DeepClone() : new JsonObject();
+                    foreach (var (field,value) in obj) merged[field] = value?.DeepClone();
+                    _sourceStore[k] = merged;
                     await SaveSourceStateFileAsync(k, ct).ConfigureAwait(false);
                 }
             }
@@ -535,13 +582,40 @@ public sealed class SourceManager
         {
             foreach (var (k, v) in cookieMap)
             {
-                if (v is JsonArray arr && _records.TryGetValue(k, out var rec))
+                if (v is null) throw new FormatException("Invalid cookie partition");
+                if (_records.TryGetValue(k, out var rec))
                 {
-                    await _cookies.ImportValidatedAsync(k, arr, rec.Manifest.Domains, ct).ConfigureAwait(false);
+                    await _cookies.ImportValidatedAsync(k, v, rec.Manifest.Domains, ct).ConfigureAwait(false);
+                }
+                else
+                {
+                    _pendingCookies[k] = CookieBackup.Encode(CookieBackup.Decode(v, null));
+                    await SaveSourceStateFileAsync(k, ct);
                 }
             }
         }
         return count;
+    }
+
+    public Task<JsonNode?> OpenSpecialContentAsync(WorkItem item, string method, CancellationToken ct = default)
+    {
+        var rec = RequireSource(item.Source);
+        var caps = rec.Manifest.Capabilities;
+        if (!(method switch {
+            "tavernAsset" => caps.TavernAsset,
+            "onlineGame" => caps.OnlineGame,
+            "gameResources" => caps.GameResources,
+            _ => false
+        })) throw new SourceError("UNSUPPORTED", "站点不支持此操作");
+        return InvokeRawAsync(rec, method, [item.Id], ct);
+    }
+
+    public Task<JsonNode?> ResolveGameChannelAsync(WorkItem item, string resourceId, string channelId)
+    {
+        var record = RequireSource(item.Source);
+        if (!record.Manifest.Capabilities.ResolveGameResource)
+            throw new SourceError("UNSUPPORTED", "站点不支持此操作");
+        return InvokeRawAsync(record, "resolveGameResource", [item.Id, resourceId, channelId], default);
     }
 
     private InstalledSourceRecord RequireSource(string key) =>
@@ -555,8 +629,8 @@ public sealed class SourceManager
         var code = await File.ReadAllTextAsync(rec.ScriptPath, Encoding.UTF8, ct);
         var state = new JsonObject
         {
-            ["config"] = _sourceSettings.TryGetValue(rec.Key, out var cfg) ? cfg.DeepClone() : new JsonObject(),
-            ["store"] = _sourceStore.TryGetValue(rec.Key, out var st) ? st.DeepClone() : new JsonObject(),
+            ["settings"] = _sourceSettings.TryGetValue(rec.Key, out var cfg) ? cfg.DeepClone() : new JsonObject(),
+            ["data"] = _sourceStore.TryGetValue(rec.Key, out var st) ? st.DeepClone() : new JsonObject(),
         };
 
         try
@@ -639,8 +713,10 @@ public sealed class SourceManager
             ["textChapter"] = HasMethod("textChapter"),
             ["reverseSearch"] = HasMethod("reverseSearch"),
             ["rankings"] = HasMethod("ranking") || script.Contains("rankings:", StringComparison.Ordinal),
+            ["tavernAsset"] = HasMethod("tavernAsset"),
             ["onlineGame"] = HasMethod("onlineGame"),
             ["gameResources"] = HasMethod("gameResources"),
+            ["resolveGameResource"] = HasMethod("resolveGameResource"),
             ["comments"] = HasMethod("comments"),
             ["subscription"] = script.Contains("subscription:", StringComparison.Ordinal),
         };
@@ -673,6 +749,17 @@ public sealed class SourceManager
     private bool GetSavedEnabledState(string key) =>
         !_sourceSettings.TryGetValue(key, out var cfg) || cfg["__enabled"]?.GetValue<bool>() != false;
 
+    public async Task ReloadStateAsync()
+    {
+        _pendingCookies.Clear();
+        _sourceSettings.Clear();
+        _sourceStore.Clear();
+        await LoadPersistedSourceStatesAsync(CancellationToken.None);
+        await _cookies.LoadAllAsync();
+        foreach (var record in _records.Values) record.Enabled = GetSavedEnabledState(record.Key);
+        SourcesChanged?.Invoke();
+    }
+
     private async Task LoadPersistedSourceStatesAsync(CancellationToken ct)
     {
         foreach (var file in Directory.EnumerateFiles(AppPaths.SourceStateDir, "*.json"))
@@ -684,6 +771,7 @@ public sealed class SourceManager
             {
                 var root = JsonNode.Parse(await File.ReadAllTextAsync(file, ct).ConfigureAwait(false)) as JsonObject;
                 if (root?["settings"] is JsonObject st) _sourceSettings[key] = st;
+                if (root?["restoreCookies"] is JsonNode pending) _pendingCookies[key] = pending;
                 if (root?["store"] is JsonObject sr) _sourceStore[key] = sr;
             }
             catch { /* ignore damaged local state */ }
@@ -697,8 +785,9 @@ public sealed class SourceManager
             ["settings"] = _sourceSettings.TryGetValue(key, out var st) ? st.DeepClone() : new JsonObject(),
             ["store"] = _sourceStore.TryGetValue(key, out var sr) ? sr.DeepClone() : new JsonObject(),
         };
+        if (_pendingCookies.TryGetValue(key, out var pending)) payload["restoreCookies"] = pending.DeepClone();
         var path = Path.Combine(AppPaths.SourceStateDir, $"{key}.json");
-        return AppPaths.WriteTextAtomicAsync(path, payload.ToJsonString(), ct);
+        return _stateWrites.RunAsync(() => AppPaths.WriteTextAtomicAsync(path, payload.ToJsonString(), ct));
     }
 
     private static Task RecoverPendingInstallLogsAsync(CancellationToken ct)

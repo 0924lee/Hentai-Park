@@ -101,7 +101,7 @@ class _BackupPageState extends State<BackupPage> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(tr('恢复完成')),
+          title: Text(tr(report.skipped.isEmpty ? '恢复完成' : '未恢复的项目')),
           content: Text(
             report.summary.isEmpty
                 ? tr('没有需要合并的新数据')

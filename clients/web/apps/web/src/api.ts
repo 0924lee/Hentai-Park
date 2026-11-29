@@ -860,6 +860,7 @@ export const api = {
       partitions: Record<string, { incoming: number; added: number; replaced: number; retained: number; conflicts: number }>;
       totals: { incoming: number; added: number; replaced: number; retained: number; conflicts: number };
       restoredSourcesDisabled: boolean;
+      skipped?: string[];
       preview: true;
       canImport: true;
     }>('/api/v1/backup/import/preview', { method: 'POST', body: JSON.stringify({ backup }) }),
@@ -869,6 +870,7 @@ export const api = {
       partitions: Record<string, { incoming: number; added: number; replaced: number; retained: number; conflicts: number }>;
       totals: { incoming: number; added: number; replaced: number; retained: number; conflicts: number };
       restoredSourcesDisabled: boolean;
+      skipped?: string[];
       preview: true;
       canImport: true;
     }>('/api/v1/backup/import/preview', { method: 'POST', body: JSON.stringify({ parkbakBase64 }) });

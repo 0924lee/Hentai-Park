@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show SameSite;
 
 import 'package:cookie_jar/cookie_jar.dart';
 
@@ -71,4 +72,64 @@ void validateCookieSnapshot(Object? snapshot, {List<String>? domains}) {
       paths(data, name, shared: false);
     }
   }
+}
+
+/// Older Windows backups store records instead of cookie_jar file snapshots.
+Map<String, String> normalizeCookieSnapshot(Object? input) {
+  if (input is Map) {
+    validateCookieSnapshot(input);
+    return input.cast<String, String>();
+  }
+  if (input is! List) throw const FormatException('备份数据无效');
+  final hosts = <String, Map<String, Map<String, String>>>{};
+  final domains = <String, Map<String, Map<String, String>>>{};
+  for (final raw in input) {
+    if (raw is! Map) throw const FormatException('备份数据无效');
+    final domain = raw['Domain'],
+        path = raw['Path'],
+        expiry = raw['ExpiresAtMs'];
+    if (domain is! String ||
+        path is! String ||
+        raw['Name'] is! String ||
+        raw['Value'] is! String ||
+        expiry != null && expiry is! int) {
+      throw const FormatException('备份数据无效');
+    }
+    if (expiry is int && expiry <= DateTime.now().millisecondsSinceEpoch) {
+      continue;
+    }
+    final host = domain.replaceFirst(RegExp(r'^\.'), '').toLowerCase();
+    final shared = raw['HostOnly'] is bool
+        ? raw['HostOnly'] == false
+        : domain.startsWith('.');
+    final cookie = Cookie(raw['Name'], raw['Value'])
+      ..path = path
+      ..domain = shared ? host : null
+      ..secure = raw['Secure'] as bool
+      ..httpOnly = raw['HttpOnly'] as bool;
+    if (raw['SameSite'] is String) {
+      cookie.sameSite = SameSite.values
+          .where(
+            (s) =>
+                s.name.toLowerCase() ==
+                raw['SameSite'].toString().toLowerCase(),
+          )
+          .firstOrNull;
+    }
+    if (expiry is int) {
+      cookie.expires = DateTime.fromMillisecondsSinceEpoch(expiry, isUtc: true);
+    }
+    final entries = (shared ? domains : hosts)
+        .putIfAbsent(host, () => {})
+        .putIfAbsent(path, () => {});
+    entries[cookie.name] = SerializableCookie(cookie).toJson();
+  }
+  final snapshot = {
+    for (final entry in hosts.entries)
+      'ie0_ps1/${entry.key}': jsonEncode(entry.value),
+    'ie0_ps1/.index': jsonEncode(hosts.keys.toList()),
+    'ie0_ps1/.domains': jsonEncode(domains),
+  };
+  validateCookieSnapshot(snapshot);
+  return snapshot;
 }

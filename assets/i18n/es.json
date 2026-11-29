@@ -2068,5 +2068,8 @@
   "每行一个词条，按标题、关键词和正文填写": "Una entrada por línea, con título, palabras clave y contenido",
   "多选标签": "Seleccionar etiquetas",
   "搜索（{count}）": "Buscar ({count})",
-  "补全并继续输入": "Completar y seguir escribiendo"
+  "补全并继续输入": "Completar y seguir escribiendo",
+  "未恢复的项目": "Elementos sin restaurar",
+  "站点不支持此操作": "Este sitio no admite esta acción",
+  "Windows 可查看角色资源和会话，生成回复需使用其他客户端。": "Windows permite consultar personajes y conversaciones. Usa otro cliente para generar respuestas."
 }

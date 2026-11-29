@@ -2068,5 +2068,8 @@
   "每行一个词条，按标题、关键词和正文填写": "One entry per line, with a title, keywords and content",
   "多选标签": "Select tags",
   "搜索（{count}）": "Search ({count})",
-  "补全并继续输入": "Complete and keep typing"
+  "补全并继续输入": "Complete and keep typing",
+  "未恢复的项目": "Items not restored",
+  "站点不支持此操作": "This source does not support this action",
+  "Windows 可查看角色资源和会话，生成回复需使用其他客户端。": "Windows can display character assets and conversations. Use another client to generate replies."
 }

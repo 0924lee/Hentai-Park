@@ -1989,5 +1989,9 @@
   "丢弃编辑草稿？": "Discard this editing draft?",
   "多选标签": "Select tags",
   "搜索（{count}）": "Search ({count})",
-  "补全并继续输入": "Complete and keep typing"
+  "补全并继续输入": "Complete and keep typing",
+  "未恢复的项目": "Items not restored",
+  "已选择导出站点凭据。备份未加密，确认继续？": "Export site credentials in this unencrypted backup?",
+  "已开始下载 .parkbak 备份": "The .parkbak download has started",
+  "Web JSON 用于 Web 恢复。与 Android 交换时请选择 .parkbak，平台专用数据只能在原客户端恢复。": "Use Web JSON for Web restores and .parkbak to transfer data to Android. Restore platform-specific data in its original client."
 }

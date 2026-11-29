@@ -19,6 +19,9 @@ public sealed record BackupOptions(
 
 public sealed class RestoreReport
 {
+    public int Notes { get; set; }
+    public int Sessions { get; set; }
+    public int Resources { get; set; }
     public int Categories { get; set; }
     public int Favorites { get; set; }
     public int Chapters { get; set; }
@@ -36,6 +39,8 @@ public sealed class RestoreReport
             if (Categories > 0) parts.Add(L.Tr("分类 {value0}", new Dictionary<string, object?> { ["value0"] = Categories }));
             if (Chapters > 0) parts.Add(L.Tr("章节进度 {value0}", new Dictionary<string, object?> { ["value0"] = Chapters }));
             if (History > 0) parts.Add(L.Tr("历史 {value0}", new Dictionary<string, object?> { ["value0"] = History }));
+            if (Notes > 0) parts.Add($"{L.Tr("标注")} {Notes}");
+            if (Resources > 0 || Sessions > 0) parts.Add($"{L.Tr("酒馆")} {Resources} / {L.Tr("会话")} {Sessions}");
             if (Settings) parts.Add(L.Tr("设置"));
             if (Sources > 0) parts.Add(L.Tr("站点设置 {value0}", new Dictionary<string, object?> { ["value0"] = Sources }));
             if (Subscriptions > 0) parts.Add(L.Tr("订阅 {value0}", new Dictionary<string, object?> { ["value0"] = Subscriptions }));
@@ -45,7 +50,7 @@ public sealed class RestoreReport
 }
 
 /// <summary>
-/// 100% compatible with Android lib/library/backup.dart (.parkbak format = "parkbak", version = 1).
+/// Reads and writes native .parkbak version 1 partitions.
 /// Streaming GZip UTF-8 JSON export (512-row keyset cursor batches) and non-destructive merge restore.
 /// </summary>
 public sealed class BackupService
@@ -58,18 +63,133 @@ public sealed class BackupService
     private readonly SerialExecutor _writes = new();
     private bool _suspended;
 
-    public BackupService(LibraryStore library)
+    private readonly Func<Task>? _reloadSources;
+
+    public BackupService(LibraryStore library, Func<Task>? reloadSources = null)
     {
         _library = library;
+        _reloadSources = reloadSources;
     }
 
     public async Task RecoverPendingCheckpointsAsync(CancellationToken ct = default)
     {
-        // Clean up already-committed restore_checkpoints marker on launch per DEVELOPMENT.md
         await _library.Database.WriteTransactionAsync(async (conn, tx) =>
         {
-            await ParkDatabase.ExecuteNonQueryAsync(conn, "DELETE FROM restore_checkpoints;", ct, tx).ConfigureAwait(false);
-        }, ct).ConfigureAwait(false);
+            if (File.Exists(JournalPath))
+            {
+                var journal = JsonNode.Parse(await File.ReadAllTextAsync(JournalPath, ct))!.AsObject();
+                await using var check = conn.CreateCommand();
+                check.Transaction = tx;
+                check.CommandText = "SELECT token FROM restore_checkpoints WHERE id=1";
+                if (!Equals(await check.ExecuteScalarAsync(ct), journal["token"]!.GetValue<string>()))
+                {
+                    foreach (var (name, bytes) in journal["files"]!.AsObject())
+                    {
+                        var path = JournalFile(name);
+                        if (bytes is null) File.Delete(path);
+                        else await AppPaths.WriteFileAtomicAsync(path, Convert.FromBase64String(bytes.GetValue<string>()), ct);
+                    }
+                }
+                // Remove the undo record before forgetting that SQLite committed.
+                File.Delete(JournalPath);
+            }
+            await ParkDatabase.ExecuteNonQueryAsync(conn, "DELETE FROM restore_checkpoints;", ct, tx);
+        }, ct);
+    }
+
+    private static string JournalPath => Path.Combine(AppPaths.DataRoot, "pending_restore.json");
+
+    private static string JournalFile(string name)
+    {
+        if (name == "settings.json") return AppPaths.SettingsFile;
+        var parts = name.Split('/');
+        if (parts.Length != 2 || !System.Text.RegularExpressions.Regex.IsMatch(parts[1], @"^[a-zA-Z0-9_-]+\.json\z"))
+            throw new FormatException(L.Tr("备份数据无效"));
+        var directory = parts[0] switch {
+            "source_state" => AppPaths.SourceStateDir,
+            "cookies" => AppPaths.CookiesDir,
+            _ => throw new FormatException(L.Tr("备份数据无效"))
+        };
+        return Path.Combine(directory, parts[1]);
+    }
+
+    private static async Task SaveJournalAsync(JsonObject backup, string token, CancellationToken ct)
+    {
+        var names = new HashSet<string>();
+        if (backup["settings"] is JsonObject) names.Add("settings.json");
+        if (backup["sources"] is JsonObject sources)
+            foreach (var section in new[] { "settings", "data", "cookies" })
+                foreach (var (key, _) in sources[section]?.AsObject() ?? new JsonObject())
+                {
+                    names.Add($"source_state/{key}.json");
+                    if (section == "cookies") names.Add($"cookies/{key}.json");
+                }
+
+        var files = new JsonObject();
+        foreach (var name in names)
+        {
+            var path = JournalFile(name);
+            files[name] = File.Exists(path) ? Convert.ToBase64String(await File.ReadAllBytesAsync(path, ct)) : null;
+        }
+        var journal = new JsonObject { ["token"] = token, ["files"] = files };
+        await AppPaths.WriteTextAtomicAsync(JournalPath, journal.ToJsonString(), ct);
+    }
+
+    public Task<JsonArray> NotesForAsync(string uid) => _library.Database.ReadAsync(conn =>
+        Task.FromResult(ReadingAndTavernBackup.Rows(conn,"SELECT data_json FROM reading_notes WHERE uid=$p0 ORDER BY time DESC",uid)));
+
+    public Task<JsonArray> AnnotatedWorksAsync() => _library.Database.ReadAsync(conn =>
+        Task.FromResult(ReadingAndTavernBackup.Rows(conn,"""
+            SELECT COALESCE(w.json,json_object('source',substr(n.uid,1,instr(n.uid,':')-1),
+                'id',substr(n.uid,instr(n.uid,':')+1),'title',n.uid,'mediaKind','novel'))
+            FROM (SELECT uid,MAX(time) AS latest FROM reading_notes GROUP BY uid) n
+            LEFT JOIN works w ON w.source=substr(n.uid,1,instr(n.uid,':')-1) AND w.id=substr(n.uid,instr(n.uid,':')+1)
+            ORDER BY n.latest DESC
+            """)));
+
+    public Task<JsonArray> SavedCardsAsync() => _library.Database.ReadAsync(conn =>
+        Task.FromResult(ReadingAndTavernBackup.Rows(conn,"SELECT item_json FROM tavern_resources ORDER BY saved_at DESC")));
+
+    public Task<JsonArray> CardForAsync(string uid) => _library.Database.ReadAsync(conn =>
+        Task.FromResult(ReadingAndTavernBackup.Rows(conn,"SELECT json_object('kind',kind,'data',json(card_json)) FROM tavern_resources WHERE uid=$p0",uid)));
+
+    public Task<JsonArray> SessionsForAsync(string uid) => _library.Database.ReadAsync(conn =>
+        Task.FromResult(ReadingAndTavernBackup.Rows(conn,"SELECT data_json FROM tavern_sessions WHERE resource_uid=$p0 ORDER BY updated_at DESC",uid)));
+
+    public async Task<JsonObject> StartConversationAsync(Park.Core.Models.WorkItem item, JsonObject card, string format, byte[]? original)
+    {
+        var data = card["data"] as JsonObject ?? card;
+        var messages = new JsonArray();
+        if (data["first_mes"]?.ToString() is { Length: > 0 } greeting)
+            messages.Add(new JsonObject { ["role"]="assistant", ["name"]=data["name"]?.ToString(), ["content"]=greeting });
+        var id = Guid.NewGuid().ToString("N");
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var session = new JsonObject { ["id"]=id, ["resourceUid"]=item.Uid, ["title"]=data["name"]?.ToString() ?? item.Title,
+            ["card"]=card.DeepClone(), ["books"]=new JsonArray(), ["messages"]=messages, ["updatedAt"]=now };
+        if (AppSettings.Instance.Incognito) return session;
+        await _library.Database.WriteTransactionAsync((conn,tx) =>
+        {
+            if (original == null)
+            {
+                using var cmd = conn.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = "INSERT INTO tavern_sessions(id,resource_uid,data_json,updated_at) VALUES($id,$uid,$json,$time)";
+                cmd.Parameters.AddWithValue("$id",id); cmd.Parameters.AddWithValue("$uid",item.Uid);
+                cmd.Parameters.AddWithValue("$json",session.ToJsonString()); cmd.Parameters.AddWithValue("$time",now);
+                cmd.ExecuteNonQuery();
+            }
+            else
+            {
+                var metadata = item.RawJson.DeepClone();
+                metadata["source"]=item.Source; metadata["id"]=item.Id; metadata["mediaKind"]="tavern";
+                var resource = new JsonObject { ["item"]=metadata,["kind"]="character",["format"]=format,
+                    ["original"]=Convert.ToBase64String(original),["savedAt"]=now };
+                ReadingAndTavernBackup.Merge(conn,tx,new JsonObject { ["tavern"]=new JsonObject {
+                    ["resources"]=new JsonArray(resource),["sessions"]=new JsonArray(session.DeepClone()) } });
+            }
+            return Task.CompletedTask;
+        });
+        return session;
     }
 
     public async Task SuspendAsync()
@@ -178,7 +298,7 @@ public sealed class BackupService
 
             if (options.IncludeSources && exportSources is not null)
             {
-                var srcJson = await exportSources(options.IncludeCredentials).ConfigureAwait(false);
+                var srcJson = await exportSources(options.IncludeCredentials && !options.Automatic).ConfigureAwait(false);
                 writer.WritePropertyName("sources");
                 srcJson.WriteTo(writer);
             }
@@ -187,6 +307,11 @@ public sealed class BackupService
             {
                 await _library.Database.ReadAsync(async conn =>
                 {
+                    writer.WritePropertyName("readingNotes");
+                    ReadingAndTavernBackup.Rows(conn, "SELECT data_json FROM reading_notes ORDER BY id").WriteTo(writer);
+                    writer.WritePropertyName("tavern");
+                    ReadingAndTavernBackup.Export(conn).WriteTo(writer);
+
                     // Subscriptions
                     writer.WritePropertyName("subscriptions");
                     await WriteSubscriptionsAsync(conn, writer, ct).ConfigureAwait(false);
@@ -217,59 +342,73 @@ public sealed class BackupService
         var json = DecodeAndValidate(bytes);
         var report = new RestoreReport();
 
+        await RecoverPendingCheckpointsAsync(ct);
         await _library.FlushAsync(ct).ConfigureAwait(false);
         await AppSettings.Instance.FlushAsync(ct).ConfigureAwait(false);
 
         var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
 
-        // Phase 1: Stage settings file if present
-        if (json["settings"] is JsonObject settingsObj)
+        await SaveJournalAsync(json, token, ct);
+        try
         {
-            var mergedSettings = AppSettings.Instance.PrepareImport(settingsObj);
-            await AppPaths.WriteTextAtomicAsync(
-                AppPaths.SettingsFile,
-                mergedSettings.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
-                ct).ConfigureAwait(false);
-            await AppSettings.Instance.LoadAsync(ct).ConfigureAwait(false);
-            report.Settings = true;
+            if (json["settings"] is JsonObject settingsObj)
+            {
+                var mergedSettings = AppSettings.Instance.PrepareImport(settingsObj);
+                await AppPaths.WriteTextAtomicAsync(
+                    AppPaths.SettingsFile,
+                    mergedSettings.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
+                    ct).ConfigureAwait(false);
+                report.Settings = true;
+            }
+
+            if (json["sources"] is JsonObject sourcesObj && importSources is not null)
+            {
+                report.Sources = await importSources(sourcesObj).ConfigureAwait(false);
+            }
+
+            // Phase 2: Atomic SQLite merge with restore_checkpoints marker
+            await _library.Database.WriteTransactionAsync(async (conn, tx) =>
+            {
+                await using (var cp = conn.CreateCommand())
+                {
+                    cp.Transaction = tx;
+                    cp.CommandText = "INSERT OR REPLACE INTO restore_checkpoints (id, token) VALUES (1, $token);";
+                    cp.Parameters.AddWithValue("$token", token);
+                    await cp.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+                }
+
+                ReadingAndTavernBackup.Merge(conn, tx, json);
+                report.Notes = json["readingNotes"]?.AsArray().Count ?? 0;
+                report.Sessions = json["tavern"]?["sessions"]?.AsArray().Count ?? 0;
+                report.Resources = json["tavern"]?["resources"]?.AsArray().Count ?? 0;
+                if (json["subscriptions"] is JsonObject subsObj)
+                {
+                    report.Subscriptions = await MergeSubscriptionsAsync(conn, tx, subsObj, ct).ConfigureAwait(false);
+                }
+
+                if (json["library"] is JsonObject libObj)
+                {
+                    await MergeLibraryTablesAsync(conn, tx, libObj, report, ct).ConfigureAwait(false);
+                }
+
+            }, ct).ConfigureAwait(false);
         }
-
-        if (json["sources"] is JsonObject sourcesObj && importSources is not null)
+        catch
         {
-            report.Sources = await importSources(sourcesObj).ConfigureAwait(false);
+            await RecoverPendingCheckpointsAsync();
+            await AppSettings.Instance.LoadAsync();
+            if (_reloadSources is not null) await _reloadSources();
+            throw;
         }
-
-        // Phase 2: Atomic SQLite merge with restore_checkpoints marker
-        await _library.Database.WriteTransactionAsync(async (conn, tx) =>
-        {
-            await using (var cp = conn.CreateCommand())
-            {
-                cp.Transaction = tx;
-                cp.CommandText = "INSERT OR REPLACE INTO restore_checkpoints (id, token) VALUES (1, $token);";
-                cp.Parameters.AddWithValue("$token", token);
-                await cp.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-
-            if (json["subscriptions"] is JsonObject subsObj)
-            {
-                report.Subscriptions = await MergeSubscriptionsAsync(conn, tx, subsObj, ct).ConfigureAwait(false);
-            }
-
-            if (json["library"] is JsonObject libObj)
-            {
-                await MergeLibraryTablesAsync(conn, tx, libObj, report, ct).ConfigureAwait(false);
-            }
-
-            await ParkDatabase.ExecuteNonQueryAsync(conn, "DELETE FROM restore_checkpoints WHERE id = 1;", ct, tx).ConfigureAwait(false);
-        }, ct).ConfigureAwait(false);
-
+        if (report.Settings) await AppSettings.Instance.LoadAsync();
+        await RecoverPendingCheckpointsAsync();
         return report;
     }
 
     private static async Task WriteSubscriptionsAsync(SqliteConnection conn, Utf8JsonWriter writer, CancellationToken ct)
     {
         writer.WriteStartObject();
-        writer.WritePropertyName("targets");
+        writer.WritePropertyName("items");
         writer.WriteStartArray();
 
         await using var cmd = conn.CreateCommand();
@@ -296,7 +435,7 @@ public sealed class BackupService
     private static async Task<int> MergeSubscriptionsAsync(SqliteConnection conn, SqliteTransaction tx, JsonObject subsObj, CancellationToken ct)
     {
         var count = 0;
-        if (subsObj["targets"] is not JsonArray arr) return 0;
+        if ((subsObj["items"] ?? subsObj["targets"]) is not JsonArray arr) throw new FormatException("subscriptions");
         foreach (var node in arr.OfType<JsonObject>())
         {
             var source = node["source"]?.GetValue<string>() ?? string.Empty;

@@ -33,12 +33,44 @@ public sealed class AppHost
 
     private bool _initialized;
 
+    private readonly SemaphoreSlim _restoreGate = new(1,1);
+
+    public async Task<RestoreReport> RestoreBackupAsync(byte[] bytes)
+    {
+        await _restoreGate.WaitAsync();
+        try
+        {
+            await JsEngine.SuspendAsync();
+            foreach (var source in Sources.AllSources) await JsEngine.DisposeRuntimeAsync(source.Key);
+            await Sources.FlushStateAsync();
+            var report = await Backups.RestoreAsync(bytes, json => Sources.ImportBackupJsonAsync(json));
+            if (report.Settings)
+            {
+                L.SetLocale(AppSettings.Instance.Language);
+                RebuildBlockEngine();
+            }
+            return report;
+        }
+        finally
+        {
+            JsEngine.Resume();
+            _restoreGate.Release();
+        }
+    }
+
     public async Task InitializeAsync()
     {
         if (_initialized) return;
         AppPaths.EnsureDirectories();
 
         await AppLog.Instance.InitializeAsync();
+        Database = new ParkDatabase();
+        await Database.InitializeAsync();
+
+        Library = new LibraryStore(Database);
+        Backups = new BackupService(Library, () => Sources.ReloadStateAsync());
+        await Backups.RecoverPendingCheckpointsAsync();
+
         await AppSettings.Instance.LoadAsync();
         L.Initialize(AppSettings.Instance.Language);
         RebuildBlockEngine();
@@ -50,13 +82,6 @@ public sealed class AppHost
             if (domain == SettingsDomain.Filter)
                 RebuildBlockEngine();
         };
-
-        Database = new ParkDatabase();
-        await Database.InitializeAsync();
-
-        Library = new LibraryStore(Database);
-        Backups = new BackupService(Library);
-        await Backups.RecoverPendingCheckpointsAsync();
 
         Downloads = new DownloadCoordinator(Database);
         Cookies = new SourceCookieStore();

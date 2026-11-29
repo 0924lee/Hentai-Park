@@ -2930,3 +2930,5 @@ export class ResourceLimiter {
     else this.active.clear();
   }
 }
+
+export {fromNativeCookieSnapshot,toNativeCookieSnapshot} from './backup-cookies.js';

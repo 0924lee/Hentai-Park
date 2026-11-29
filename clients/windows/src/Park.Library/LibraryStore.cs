@@ -356,19 +356,26 @@ public sealed class LibraryStore
         }, ct).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<HistoryEntry>> GetHistoryAsync(int limit = 200, CancellationToken ct = default)
+    public async Task<IReadOnlyList<HistoryEntry>> GetHistoryAsync(int limit = 200, CancellationToken ct = default, string? source = null, string? workId = null)
     {
         await FlushAsync(ct).ConfigureAwait(false);
         return await _db.ReadAsync(async conn =>
         {
             await using var cmd = conn.CreateCommand();
-            cmd.CommandText = """
+            var filter = source == null ? "" : "WHERE h.source = $source AND h.work_id = $work";
+            cmd.CommandText = $"""
                 SELECT h.source, h.work_id, h.time, h.chapter_id, h.chapter_title, h.page, h.page_count, h.position, w.json
                 FROM history h
                 JOIN works w ON w.source = h.source AND w.id = h.work_id
+                {filter}
                 ORDER BY h.time DESC
                 LIMIT $lim;
                 """;
+            if (source != null)
+            {
+                cmd.Parameters.AddWithValue("$source", source);
+                cmd.Parameters.AddWithValue("$work", workId ?? "");
+            }
             cmd.Parameters.AddWithValue("$lim", limit);
             var list = new List<HistoryEntry>();
             await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);

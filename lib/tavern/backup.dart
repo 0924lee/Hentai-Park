@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:uuid/uuid.dart';
 
 import '../core/models.dart';
 import '../data/database.dart';
@@ -144,20 +144,31 @@ Future<void> mergeTavernBackup(AppDatabase db, Object data) async {
       row['format'] as String,
       bytes,
     );
-    final existing = await db
-        .customSelect(
-          'SELECT card_json,format,original FROM tavern_resources WHERE uid=?',
-          variables: [Variable.withString(oldUid)],
-        )
-        .get();
-    if (existing.isNotEmpty &&
-        (existing.single.read<String>('card_json') !=
-                jsonEncode(resource.raw) ||
-            existing.single.read<String>('format') != row['format'] ||
-            !listEquals(existing.single.read<Uint8List>('original'), bytes))) {
+    var attempt = 0;
+    while (true) {
+      final existing = await db
+          .customSelect(
+            'SELECT card_json,format,original FROM tavern_resources WHERE uid=?',
+            variables: [Variable.withString(item.uid)],
+          )
+          .get();
+      if (existing.isEmpty ||
+          existing.single.read<String>('format') == row['format'] &&
+              listEquals(existing.single.read<Uint8List>('original'), bytes) &&
+              existing.single.read<String>('card_json') ==
+                  jsonEncode(resource.raw)) {
+        break;
+      }
+      final identity = [
+        oldUid,
+        resource.kind,
+        row['format'],
+        sha256.convert(bytes).toString(),
+        attempt++,
+      ];
       item = WorkItem({
         ...item.toJson(),
-        'id': 'local-${const Uuid().v4()}',
+        'id': 'local-${_copyId(identity)}',
         'mediaKind': 'tavern',
       }, item.source);
     }
@@ -177,16 +188,33 @@ Future<void> mergeTavernBackup(AppDatabase db, Object data) async {
     );
   }
   for (final edit in backup['edits'] as List? ?? const []) {
+    final uid = remap[edit['uid']]!;
+    final content = jsonEncode(edit['content']);
+    var revision = edit['revision'] as String, attempt = 0;
+    while (true) {
+      final old = await db
+          .customSelect(
+            'SELECT uid,saved_at,content FROM tavern_edits WHERE revision=?',
+            variables: [Variable.withString(revision)],
+          )
+          .getSingleOrNull();
+      if (old == null ||
+          old.read<String>('uid') == uid &&
+              old.read<int>('saved_at') == edit['savedAt'] &&
+              old.read<String>('content') == content) {
+        break;
+      }
+      revision = _copyId([
+        edit['revision'],
+        uid,
+        edit['savedAt'],
+        content,
+        attempt++,
+      ]);
+    }
     await db.customStatement(
       'INSERT OR IGNORE INTO tavern_edits(revision,uid,saved_at,content) VALUES(?,?,?,?)',
-      [
-        remap[edit['uid']] == edit['uid']
-            ? edit['revision']
-            : const Uuid().v4().replaceAll('-', ''),
-        remap[edit['uid']],
-        edit['savedAt'],
-        jsonEncode(edit['content']),
-      ],
+      [revision, uid, edit['savedAt'], content],
     );
   }
   final sessions = <String, Map<String, dynamic>>{};
@@ -212,27 +240,33 @@ Future<void> mergeTavernBackup(AppDatabase db, Object data) async {
     final parent = entry.value['parentId'];
     if (parent is String) (children[parent] ??= []).add(entry.key);
   }
-  final pending = sessions.keys.toList();
+  final pending = sessions.keys
+      .where((id) => !sessions.containsKey(sessions[id]!['parentId']))
+      .toList();
+  var processed = 0;
   while (pending.isNotEmpty) {
     final id = pending.removeLast(), raw = sessions[id]!;
-    if (ids[id] != id || !existing.containsKey(id)) continue;
     final parent = raw['parentId'];
-    final compare = {
-      ...raw,
-      if (ids.containsKey(parent)) 'parentId': ids[parent],
-    };
-    if (existing[id] != jsonEncode(compare)) {
-      ids[id] = const Uuid().v4();
-      pending.addAll(children[id] ?? []);
-    }
-  }
-  for (final entry in sessions.entries) {
-    final raw = entry.value, parent = raw['parentId'];
-    raw['id'] = ids[entry.key];
     if (ids.containsKey(parent)) raw['parentId'] = ids[parent];
+    final signature = jsonEncode(raw);
+    var attempt = 0;
+    while (existing.containsKey(raw['id']) &&
+        existing[raw['id']] != jsonEncode(raw)) {
+      raw['id'] = _copyId([id, signature, attempt++]);
+    }
+    ids[id] = raw['id'];
+    existing[ids[id]!] = jsonEncode(raw);
+    pending.addAll(children[id] ?? []);
+    processed++;
     await db.customStatement(
       'INSERT OR IGNORE INTO tavern_sessions(id,resource_uid,data_json,updated_at) VALUES(?,?,?,?)',
       [raw['id'], raw['resourceUid'], jsonEncode(raw), raw['updatedAt']],
     );
   }
+  if (processed != sessions.length) throw const FormatException('备份数据无效');
 }
+
+String _copyId(List<Object?> identity) => sha256
+    .convert(utf8.encode(jsonEncode(identity)))
+    .toString()
+    .substring(0, 32);
