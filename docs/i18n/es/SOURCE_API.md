@@ -352,6 +352,8 @@ Implementa `searchSuggestions(keyword, context = {})` para exportar `capabilitie
 
 Usa `coverImages` si la publicación carece de portada estándar. `authorSearch` acepta una consulta o la URL verificada del autor.
 
+Un resultado `type: "search"` para la lista completa de un creador puede incluir `authorPlaylist: true`. La fuente debe implementar `videos` y devolver todas las páginas del mismo creador mediante `searchLink`, en el orden del sitio. Android puede guardar la lista localmente.
+
 ```js
 {
   items: [WorkItem], page: 1, totalPages: 20, total: 500,

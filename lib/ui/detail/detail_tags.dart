@@ -215,6 +215,7 @@ class _TagSectionState extends State<TagSection> {
                           context,
                           source,
                           authorSearch!['url'] as String,
+                          playlistAuthor: a,
                         )
                       : Nav.openSourceSearch(
                           context,

@@ -341,6 +341,8 @@ async resolveGameResource(workId, resourceId, channelId) {}
 
 Если у публикации нет стандартной обложки, используйте исходные `coverImages`. `authorSearch` принимает запрос или проверенный URL автора.
 
+Результат `type: "search"` для полного списка видео автора может содержать `authorPlaylist: true`. Источник должен поддерживать `videos` и возвращать через `searchLink` все страницы одного автора в порядке сайта. Android может сохранить плейлист локально.
+
 ```js
 {
   items: [WorkItem], page: 1, totalPages: 20, total: 500,

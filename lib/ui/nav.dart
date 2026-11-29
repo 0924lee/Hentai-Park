@@ -49,6 +49,7 @@ class Nav {
     String source,
     String url, {
     SourceManager? sourceManager,
+    String? playlistAuthor,
   }) async {
     final manager = sourceManager ?? SourceManager.instance;
     final link = await guarded(
@@ -66,6 +67,7 @@ class Nav {
           source: link.source!,
           url: link.value,
           manager: manager,
+          playlistAuthor: link.authorPlaylist ? playlistAuthor : null,
         ),
       );
     } else {

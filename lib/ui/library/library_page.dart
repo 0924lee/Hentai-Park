@@ -12,6 +12,7 @@ import '../../library/updater.dart';
 import '../migration/migration_page.dart';
 import '../nav.dart';
 import '../theme.dart';
+import '../video/author_playlist_page.dart';
 import '../widgets/common.dart';
 import '../widgets/content_scope_selector.dart';
 import '../widgets/content_translation.dart';
@@ -209,6 +210,12 @@ class _LibraryPageState extends State<LibraryPage> {
           : ShelfTitle(tr('收藏')),
       actions: [
         const TranslationControls(),
+        if (Theme.of(context).platform == TargetPlatform.android)
+          IconButton(
+            tooltip: tr('播放列表'),
+            icon: const Icon(Icons.playlist_play),
+            onPressed: () => Nav.push(context, const AuthorPlaylistsPage()),
+          ),
         IconButton(
           tooltip: _searching ? tr('关闭搜索') : tr('搜索'),
           icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),

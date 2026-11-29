@@ -47,12 +47,14 @@ class VideoStage extends StatelessWidget {
     this.liveChat,
     this.subtitles,
     this.pageHorizontally = false,
+    this.onSkip,
   });
 
   final VideoSession session;
   final bool fullscreen;
   final bool pageHorizontally;
   final bool controlsVisible;
+  final VoidCallback? onSkip;
   final Widget? subtitles;
 
   /// The controls layer for the current player value.
@@ -122,11 +124,21 @@ class VideoStage extends StatelessWidget {
           Brightness.dark,
           Color(AppSettings.instance.seedColor),
         ),
-        child: SourceErrorView(
-          error: error,
-          source: session.work.source,
-          onRetry: session.init,
-          compact: true,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            SourceErrorView(
+              error: error,
+              source: session.work.source,
+              onRetry: session.init,
+              compact: true,
+            ),
+            if (onSkip != null)
+              Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: TextButton(onPressed: onSkip, child: Text(tr('跳过'))),
+              ),
+          ],
         ),
       );
     }
