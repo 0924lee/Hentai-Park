@@ -102,6 +102,13 @@ class AppLocalizations extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 静默切换：只在构建期间/启动时使用，不触发监听者重建。
+  /// 用于把单例对齐到当前设置，避免在 build 里 notify 导致 setState during build。
+  void setLocaleSilently(Locale value) {
+    final next = resolveLocale(value);
+    if (next != locale) locale = next;
+  }
+
   static final _placeholder = RegExp(r'\{([A-Za-z][A-Za-z0-9_]*)\}');
 
   /// Whether [message] is an application message key (fixed source text).
@@ -143,7 +150,8 @@ class _ParkLocalizationsDelegate
   @override
   Future<AppLocalizations> load(Locale locale) {
     final resolved = AppLocalizations.resolveLocale(locale);
-    AppLocalizations.instance.setLocale(resolved);
+    // 嵌套的 Localizations.override 不能改全局语言：Flutter 的「开源许可证」页会把
+    // 内容强制成 Locale('en','US')，以前这里顺手 setLocale 了整个 App 的语言。
     return SynchronousFuture(AppLocalizations._(resolved));
   }
 
