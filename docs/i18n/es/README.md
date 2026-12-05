@@ -64,6 +64,8 @@ Configura el acceso en Más → Sitios y el proxy en Más → Red cuando sea nec
 
 [Ver todos los sitios, rankings y servicios de búsqueda inversa de imágenes](SITES.md)
 
+**Los complementos de terceros** se publican y mantienen de forma independiente por sus respectivos autores. Los repositorios recomendados en este README sirven solo de referencia. Antes de instalar un complemento o una actualización, evalúa por tu cuenta si es seguro hacerlo.
+
 <a id="faq"></a>
 
 ## Limitaciones y preguntas

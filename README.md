@@ -64,6 +64,8 @@ https://github.com/user-attachments/assets/165f1524-9084-4437-bebb-fa9e23ebd316
 
 [查看完整站点清单、排行榜与图片反搜服务](docs/SITES.md)
 
+**第三方插件**由各自的作者独立发布和维护。README 中的仓库推荐仅供参考，安装插件或更新前，请自行判断其安全性。
+
 <a id="faq"></a>
 
 ## 必要限制与常见问题

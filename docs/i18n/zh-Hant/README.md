@@ -64,6 +64,8 @@ https://github.com/user-attachments/assets/165f1524-9084-4437-bebb-fa9e23ebd316
 
 [查看完整站點清單、排行榜與圖片反搜服務](SITES.md)
 
+**第三方外掛**由各自的作者獨立發布與維護。README 中推薦的儲存庫僅供參考，安裝外掛或更新前，請自行評估其安全性。
+
 <a id="faq"></a>
 
 ## 必要限制與常見問題
