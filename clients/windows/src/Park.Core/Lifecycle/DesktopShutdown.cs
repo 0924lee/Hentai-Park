@@ -94,19 +94,20 @@ public sealed class DesktopShutdown(
         Failed = false;
         StateChanged?.Invoke();
 
+        // Keep the caller's UI context for lifecycle callbacks that own WebView2.
         try
         {
             if (!_committed)
             {
-                await prepare().ConfigureAwait(false);
+                await prepare();
                 Detached = true;
                 StateChanged?.Invoke();
-                await detach().ConfigureAwait(false);
-                await PendingDisposals.Instance.DrainAsync().ConfigureAwait(false);
-                await flush().ConfigureAwait(false);
+                await detach();
+                await PendingDisposals.Instance.DrainAsync();
+                await flush();
                 _committed = true;
             }
-            await stop().ConfigureAwait(false);
+            await stop();
             return true;
         }
         catch
@@ -119,7 +120,7 @@ public sealed class DesktopShutdown(
             {
                 Detached = false;
                 StateChanged?.Invoke();
-                await resume().ConfigureAwait(false);
+                await resume();
             }
             return false;
         }

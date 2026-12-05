@@ -184,11 +184,10 @@ public sealed class WebViewJsEngine : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
-        var items = _pool.Values.ToArray();
-        _pool.Clear();
-        foreach (var rt in items)
+        foreach (var (key, runtime) in _pool.ToArray())
         {
-            await rt.DisposeAsync();
+            await runtime.DisposeAsync();
+            _pool.TryRemove(key, out _);
         }
     }
 }
@@ -568,7 +567,6 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         if (_disposed) return;
-        _disposed = true;
         await WaitPendingBridgeCallsAsync();
         if (_webView is not null)
         {
@@ -577,5 +575,6 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         }
         _controller?.Close();
         _controller = null;
+        _disposed = true;
     }
 }
