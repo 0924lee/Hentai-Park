@@ -5,6 +5,7 @@
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>Park.App</RootNamespace>
     <AssemblyName>HentaiPark</AssemblyName>
+    <ApplicationIcon>Branding/app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
@@ -23,6 +24,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="Branding/app.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../../assets/branding/app_icon.png" Link="Branding/app_icon.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="..\Park.Core\Park.Core.csproj" />
     <ProjectReference Include="..\Park.Library\Park.Library.csproj" />
     <ProjectReference Include="..\Park.Engine\Park.Engine.csproj" />

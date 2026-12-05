@@ -71,6 +71,7 @@ public sealed class MainWindow : Window
         Activated += OnWindowActivated;
 
         var appWindow = NativeWindowHelper.GetAppWindow(this);
+        appWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Branding", "app.ico"));
         appWindow.Closing += OnAppWindowClosing;
     }
 
@@ -210,22 +211,11 @@ public sealed class MainWindow : Window
         bar.Children.Add(_backButton);
 
         var brandRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        brandRow.Children.Add(new Border
+        brandRow.Children.Add(new Image
         {
             Width = 22,
             Height = 22,
-            CornerRadius = new CornerRadius(6),
-            Background = ParkTheme.Brush(c.Primary),
-            Child = new TextBlock
-            {
-                Text = "P",
-                FontFamily = ParkTheme.SerifFont,
-                FontSize = 13,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = ParkTheme.Brush(c.OnPrimary),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            },
+            Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Branding/app_icon.png")),
         });
         brandRow.Children.Add(new TextBlock
         {
