@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/localization.dart';
 import '../../core/models.dart';
+import '../../core/settings.dart';
 import '../../core/tag_blocklist.dart';
 import '../../engine/source_manager.dart';
 import '../../library/author_playlists.dart';
@@ -28,7 +29,7 @@ class AuthorPlaylistsPage extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           return ListenableBuilder(
-            listenable: store,
+            listenable: Listenable.merge([store, TagBlocklist.changes]),
             builder: (context, _) {
               final lists = store.lists.toList();
               if (lists.isEmpty) return Center(child: Text(tr('没有播放列表')));
@@ -77,16 +78,63 @@ class PlaylistPosition extends StatelessWidget {
   }
 }
 
-class AuthorPlaylistPage extends StatefulWidget {
+class AuthorPlaylistPage extends StatelessWidget {
   const AuthorPlaylistPage({super.key, required this.list});
   final AuthorPlaylist list;
 
   @override
-  State<AuthorPlaylistPage> createState() => _AuthorPlaylistPageState();
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: TagBlocklist.changes,
+    builder: (context, _) {
+      final visible = list.visible();
+      if (visible == null) {
+        return Scaffold(
+          appBar: AppBar(),
+          body: Center(child: Text(tr('没有视频'))),
+        );
+      }
+      return _PlaylistPlayer(list: visible);
+    },
+  );
 }
 
-class _AuthorPlaylistPageState extends State<AuthorPlaylistPage> {
+class _PlaylistPlayer extends StatefulWidget {
+  const _PlaylistPlayer({required this.list});
+  final AuthorPlaylist list;
+
+  @override
+  State<_PlaylistPlayer> createState() => _PlaylistPlayerState();
+}
+
+class _PlaylistPlayerState extends State<_PlaylistPlayer> {
   late AuthorPlaylist _list = widget.list;
+  final _privacy = AppSettings.instance.watch({'incognito'});
+  bool _privateSession = AppSettings.instance.incognito;
+
+  @override
+  void initState() {
+    super.initState();
+    _privacy.addListener(_privacyChanged);
+  }
+
+  void _privacyChanged() {
+    if (AppSettings.instance.incognito) _privateSession = true;
+  }
+
+  @override
+  void didUpdateWidget(_PlaylistPlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final current = _list.currentId;
+    if (widget.list.items.any((item) => item.id == current)) {
+      _list = widget.list.at(current);
+    } else {
+      _token.cancel();
+      _list = widget.list;
+      _token = CancelToken();
+      _work = _load();
+    }
+  }
+
   CancelToken _token = CancelToken();
   late Future<WorkDetail> _work = _load();
   bool _switching = false;
@@ -99,7 +147,7 @@ class _AuthorPlaylistPageState extends State<AuthorPlaylistPage> {
       preview: item,
       cancelToken: _token,
     );
-    final blocked = TagBlocklist.current().matchItem(work);
+    final blocked = TagBlocklist.current().matchDetail(work).firstOrNull;
     if (blocked != null) throw SourceError('BLOCKED', blocked);
     return work;
   }
@@ -115,11 +163,17 @@ class _AuthorPlaylistPageState extends State<AuthorPlaylistPage> {
     _switching = true;
     try {
       final selected = _list.at(_list.items[index].id);
-      await AuthorPlaylists.instance.save(selected);
-      if (!mounted) return;
+      await AuthorPlaylists.instance.savePosition(
+        selected,
+        canCommit: () => mounted && !_privateSession,
+      );
+      if (!mounted ||
+          !_list.items.any((item) => item.id == selected.currentId)) {
+        return;
+      }
       _token.cancel();
       setState(() {
-        _list = selected;
+        _list = _list.at(selected.currentId);
         _token = CancelToken();
         _work = _load();
       });
@@ -139,32 +193,39 @@ class _AuthorPlaylistPageState extends State<AuthorPlaylistPage> {
           children: [
             ListTile(title: Text(tr('播放列表')), subtitle: Text(_list.author)),
             Expanded(
-              child: ListView.builder(
-                itemExtent: 64,
-                controller: scroll,
-                itemCount: _list.items.length,
-                itemBuilder: (context, index) {
-                  final item = _list.items[index];
-                  final position = Library.instance
-                      .historyOf(item.uid)
-                      ?.position;
-                  return ListTile(
-                    selected: index == _list.index,
-                    leading: Text('${index + 1}'),
-                    title: Text(
-                      item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: position == null
-                        ? null
-                        : Text(
-                            Duration(seconds: position)
-                                .toString()
-                                .split('.')
-                                .first,
-                          ),
-                    onTap: () => Navigator.pop(context, index),
+              child: ListenableBuilder(
+                listenable: TagBlocklist.changes,
+                builder: (context, _) {
+                  final items =
+                      widget.list.visible()?.items ?? const <WorkItem>[];
+                  return ListView.builder(
+                    itemExtent: 64,
+                    controller: scroll,
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final item = items[index];
+                      final position = Library.instance
+                          .historyOf(item.uid)
+                          ?.position;
+                      return ListTile(
+                        selected: item.id == _list.currentId,
+                        leading: Text('${index + 1}'),
+                        title: Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: position == null
+                            ? null
+                            : Text(
+                                Duration(seconds: position)
+                                    .toString()
+                                    .split('.')
+                                    .first,
+                              ),
+                        onTap: () => Navigator.pop(context, item.id),
+                      );
+                    },
                   );
                 },
               ),
@@ -174,10 +235,10 @@ class _AuthorPlaylistPageState extends State<AuthorPlaylistPage> {
       ),
     );
     final wide = MediaQuery.sizeOf(context).width >= 720;
-    int? index;
+    String? id;
     try {
-      index = wide
-          ? await showDialog<int>(
+      id = wide
+          ? await showDialog<String>(
               context: context,
               useRootNavigator: false,
               builder: (context) => Dialog(
@@ -185,7 +246,7 @@ class _AuthorPlaylistPageState extends State<AuthorPlaylistPage> {
                 child: SizedBox(width: 360, child: content(context)),
               ),
             )
-          : await showAdaptiveSheet<int>(
+          : await showAdaptiveSheet<String>(
               context: context,
               isScrollControlled: true,
               builder: content,
@@ -193,11 +254,14 @@ class _AuthorPlaylistPageState extends State<AuthorPlaylistPage> {
     } finally {
       scroll.dispose();
     }
-    if (index != null) await _select(index);
+    if (id != null && mounted) {
+      await _select(_list.items.indexWhere((item) => item.id == id));
+    }
   }
 
   @override
   void dispose() {
+    _privacy.removeListener(_privacyChanged);
     _token.cancel();
     super.dispose();
   }

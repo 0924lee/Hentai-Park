@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/localization.dart';
 import '../../core/models.dart';
+import '../../core/settings.dart';
+import '../../core/tag_blocklist.dart';
 import '../../engine/source_manager.dart';
 import '../../library/author_playlists.dart';
 import '../nav.dart';
@@ -32,12 +34,15 @@ class _SourceLinkSearchPageState extends State<SourceLinkSearchPage> {
   final token = CancelToken();
   final _playlists = AuthorPlaylists.instance;
   CancelToken? _collection;
-  final _collected = <String, WorkItem>{};
-  final _cursors = <String>{};
-  String? _cursor;
-  int _page = 1;
+  var _collector = AuthorPlaylistCollector();
   bool _startPlayback = true;
-  bool _complete = false;
+  bool _privateCollection = false;
+  final _privacy = AppSettings.instance.watch({'incognito'});
+
+  void _privacyChanged() {
+    if (AppSettings.instance.incognito) _privateCollection = true;
+  }
+
   bool _failed = false;
   bool get _hasPlaylist =>
       Theme.of(context).platform == TargetPlatform.android &&
@@ -57,11 +62,13 @@ class _SourceLinkSearchPageState extends State<SourceLinkSearchPage> {
   @override
   void initState() {
     super.initState();
+    _privacy.addListener(_privacyChanged);
     controller.loadMore();
   }
 
   @override
   void dispose() {
+    _privacy.removeListener(_privacyChanged);
     token.cancel();
     _collection?.cancel();
     controller.dispose();
@@ -71,12 +78,9 @@ class _SourceLinkSearchPageState extends State<SourceLinkSearchPage> {
   Future<void> _collect({required bool play, bool retry = false}) async {
     if (_collection != null) return;
     if (!retry) {
-      _collected.clear();
-      _cursors.clear();
-      _cursor = null;
-      _page = 1;
-      _complete = false;
+      _collector = AuthorPlaylistCollector();
       _startPlayback = play;
+      _privateCollection = AppSettings.instance.incognito;
     }
     final request = CancelToken();
     setState(() {
@@ -84,30 +88,18 @@ class _SourceLinkSearchPageState extends State<SourceLinkSearchPage> {
       _collection = request;
     });
     try {
-      while (!_complete) {
+      while (!_collector.complete) {
         final result = await widget.manager.searchLink(
           widget.source,
           widget.url,
-          page: _page,
-          cursor: _cursor,
+          page: _collector.page,
+          cursor: _collector.cursor,
           cancelToken: request,
         );
         if (!mounted || request.isCancelled) return;
-        final additions = {
-          for (final item in result.items)
-            if (!_collected.containsKey(item.id)) item.id: item,
-        };
-        final cursor = result.cursor;
-        if ((additions.isEmpty && (_page > 1 || result.hasNext)) ||
-            (result.hasNext && cursor != null && !_cursors.add(cursor))) {
-          throw SourceError('PARSE', '媒体数据无效');
-        }
-        setState(() => _collected.addAll(additions));
-        _page++;
-        _cursor = cursor;
-        _complete = !result.hasNext;
+        setState(() => _collector.append(result));
       }
-      if (_collected.isEmpty) {
+      if (_collector.items.isEmpty) {
         context.toast(tr('没有视频'));
         return;
       }
@@ -118,16 +110,22 @@ class _SourceLinkSearchPageState extends State<SourceLinkSearchPage> {
         widget.source,
         widget.url,
         widget.playlistAuthor!,
-        List.unmodifiable(_collected.values),
-        _collected.containsKey(old?.currentId)
+        List.unmodifiable(_collector.items.values),
+        _collector.items.containsKey(old?.currentId)
             ? old!.currentId
-            : _collected.keys.first,
-      );
-      final committed = await _playlists.save(
-        saved,
-        canCommit: () => mounted && !request.isCancelled,
-      );
-      if (committed && mounted && !request.isCancelled && _startPlayback) {
+            : _collector.items.keys.first,
+      ).visible();
+      if (saved == null) {
+        context.toast(tr('没有视频'));
+        return;
+      }
+      bool canSave() =>
+          mounted &&
+          !request.isCancelled &&
+          !_privateCollection &&
+          !AppSettings.instance.incognito;
+      if (canSave()) await _playlists.save(saved, canCommit: canSave);
+      if (mounted && !request.isCancelled && _startPlayback) {
         setState(() => _collection = null);
         await Nav.push(context, AuthorPlaylistPage(list: saved));
       }
@@ -143,9 +141,13 @@ class _SourceLinkSearchPageState extends State<SourceLinkSearchPage> {
   Widget _playlistHeader() => FutureBuilder(
     future: _playlists.load(),
     builder: (context, snapshot) => ListenableBuilder(
-      listenable: _playlists,
+      listenable: Listenable.merge([
+        _playlists,
+        TagBlocklist.changes,
+        AppSettings.instance.watch({'incognito'}),
+      ]),
       builder: (context, _) {
-        final saved = _playlists.get(widget.source, widget.url);
+        final saved = _playlists.get(widget.source, widget.url)?.visible();
         final collecting = _collection != null;
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -158,7 +160,7 @@ class _SourceLinkSearchPageState extends State<SourceLinkSearchPage> {
               ),
               if (saved != null) PlaylistPosition(list: saved),
               if (collecting || _failed)
-                Text(tr('已找到 {count} 条视频', {'count': _collected.length})),
+                Text(tr('已找到 {count} 条视频', {'count': _collector.items.length})),
               if (_failed) Text(tr('加载失败')),
               if (snapshot.hasError) Text(tr('加载失败')),
               Wrap(
@@ -202,7 +204,9 @@ class _SourceLinkSearchPageState extends State<SourceLinkSearchPage> {
                       label: Text(tr('继续播放')),
                     ),
                     OutlinedButton(
-                      onPressed: () => _collect(play: false),
+                      onPressed: AppSettings.instance.incognito
+                          ? null
+                          : () => _collect(play: false),
                       child: Text(tr('更新列表')),
                     ),
                   ],
