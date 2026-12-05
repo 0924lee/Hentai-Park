@@ -99,8 +99,23 @@ class AppLocalizations extends ChangeNotifier {
     final next = resolveLocale(value);
     if (next == locale) return;
     locale = next;
+    _localeGeneration++;
     notifyListeners();
   }
+
+  /// The root resolves the locale during build. Update tr() immediately and
+  /// notify services after the frame, if this locale is still current.
+  void setRootLocale(Locale value) {
+    final next = resolveLocale(value);
+    if (next == locale) return;
+    locale = next;
+    final generation = ++_localeGeneration;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (generation == _localeGeneration) notifyListeners();
+    });
+  }
+
+  int _localeGeneration = 0;
 
   static final _placeholder = RegExp(r'\{([A-Za-z][A-Za-z0-9_]*)\}');
 
@@ -143,7 +158,8 @@ class _ParkLocalizationsDelegate
   @override
   Future<AppLocalizations> load(Locale locale) {
     final resolved = AppLocalizations.resolveLocale(locale);
-    AppLocalizations.instance.setLocale(resolved);
+    // 嵌套的 Localizations.override 不能改全局语言：Flutter 的「开源许可证」页会把
+    // 内容强制成 Locale('en','US')，以前这里顺手 setLocale 了整个 App 的语言。
     return SynchronousFuture(AppLocalizations._(resolved));
   }
 

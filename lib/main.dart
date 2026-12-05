@@ -208,7 +208,9 @@ class ParkApp extends StatelessWidget {
           localizationsDelegates: AppLocalizations.delegates,
           localeListResolutionCallback: (locales, supported) {
             final resolved = AppLocalizations.resolveLocales(locales);
-            AppLocalizations.instance.setLocale(resolved);
+            AppLocalizations.instance.setRootLocale(
+              settings.locale ?? resolved,
+            );
             return resolved;
           },
           debugShowCheckedModeBanner: false,
