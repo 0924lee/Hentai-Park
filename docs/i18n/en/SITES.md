@@ -36,6 +36,8 @@ On E-Hentai, nhentai, JM and WNACG, choose **Select tags** in the work details, 
 | Game resources | KUN Galgame · GalgameX · 次元茶馆 |
 | Online games | itch.io · Gamcore |
 
+On Android, tap the creator on a Pornhub video to browse their full video list. Play all collects every page before playing in site order. Lists and progress are saved locally and can be resumed from the creator page or library.
+
 Folder-based audio uses work cards in browsing and search, with a headphone icon when no cover is available. Open a folder to browse its hierarchy. Joined playback loads audio and subtitles when you select a track; a combined timeline appears once all track durations are known. Brief buffering may occur between tracks.
 
 ASMRHoney supports video collections, nested collections, and image attachments. Online games reuse unchanged large resources and still require a network connection to check versions; some games unpack or initialize on every launch.

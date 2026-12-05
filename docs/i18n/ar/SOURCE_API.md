@@ -343,6 +343,8 @@ async resolveGameResource(workId, resourceId, channelId) {}
 
 استخدم `coverImages` للمنشور الذي لا يملك غلافًا قياسيًا. تقبل `authorSearch` استعلامًا أو رابطًا موثوقًا لصفحة المؤلف.
 
+يمكن أن تضم نتيجة `type: "search"` لقائمة منشئ كاملة الحقل `authorPlaylist: true`. يجب أن يدعم المصدر `videos` وأن يعيد عبر `searchLink` جميع صفحات المنشئ نفسه بترتيب الموقع. يمكن لـ Android حفظ القائمة محليًا.
+
 ```js
 {
   items: [WorkItem], page: 1, totalPages: 20, total: 500,

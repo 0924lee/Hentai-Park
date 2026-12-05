@@ -352,6 +352,8 @@ Implement `searchSuggestions(keyword, context = {})` to export `capabilities.sea
 
 Use the publisher’s `coverImages` when a post has no standard cover. `authorSearch` accepts a search query or a verified author URL.
 
+For a complete creator video list, a `type: "search"` result may set `authorPlaylist: true`. The source must implement `videos` and return all pages for the same creator in site order via `searchLink`. Android can save the results as a local playlist.
+
 ```js
 {
   items: [WorkItem], page: 1, totalPages: 20, total: 500,

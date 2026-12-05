@@ -209,7 +209,13 @@ class CommentPage {
 }
 
 class ContentLink {
-  const ContentLink(this.type, this.value, {this.source});
+  const ContentLink(
+    this.type,
+    this.value, {
+    this.source,
+    this.authorPlaylist = false,
+  });
   final String type, value;
   final String? source;
+  final bool authorPlaylist;
 }

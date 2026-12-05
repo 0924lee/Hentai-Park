@@ -2071,5 +2071,15 @@
   "补全并继续输入": "Complete and keep typing",
   "未恢复的项目": "Items not restored",
   "站点不支持此操作": "This source does not support this action",
-  "Windows 可查看角色资源和会话，生成回复需使用其他客户端。": "Windows can display character assets and conversations. Use another client to generate replies."
+  "Windows 可查看角色资源和会话，生成回复需使用其他客户端。": "Windows can display character assets and conversations. Use another client to generate replies.",
+  "作者视频": "Creator videos",
+  "播放列表": "Playlists",
+  "没有播放列表": "No playlists",
+  "第 {current} 条 / 共 {total} 条 · {time}": "Video {current} of {total} · {time}",
+  "列表 {current} / {total}": "Queue {current} / {total}",
+  "没有视频": "No videos",
+  "已找到 {count} 条视频": "Found {count} videos",
+  "播放全部": "Play all",
+  "更新列表": "Update playlist",
+  "保存失败": "Could not save"
 }

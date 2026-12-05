@@ -341,6 +341,8 @@ async resolveGameResource(workId, resourceId, channelId) {}
 
 표준 표지가 없는 게시물은 원본의 `coverImages`를 사용할 수 있습니다. `authorSearch`에는 검색 조건이나 확인된 작가 URL을 전달합니다.
 
+제작자의 전체 목록을 제공하는 `type: "search"` 결과는 `authorPlaylist: true`를 설정할 수 있습니다. 플러그인은 `videos`를 지원하고 `searchLink`로 동일 제작자의 모든 페이지를 사이트 순서대로 반환해야 합니다. Android는 재생목록을 로컬에 저장할 수 있습니다.
+
 ```js
 {
   items: [WorkItem], page: 1, totalPages: 20, total: 500,

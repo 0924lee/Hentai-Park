@@ -54,6 +54,11 @@ class VideoPage extends StatefulWidget {
     this.fetchDetails = false,
     this.downloadedOnly = false,
     this.pageHorizontally = false,
+    this.onWorkCompleted,
+    this.onQueuePrevious,
+    this.onQueueNext,
+    this.onQueueList,
+    this.queueAction,
   });
   final WorkDetail work;
   final String? episodeId;
@@ -66,6 +71,9 @@ class VideoPage extends StatefulWidget {
   final bool fetchDetails;
   final bool downloadedOnly;
   final bool pageHorizontally;
+  final VoidCallback? onWorkCompleted, onQueuePrevious, onQueueNext;
+  final VoidCallback? onQueueList;
+  final Widget? queueAction;
 
   @override
   State<VideoPage> createState() => _VideoPageState();
@@ -130,6 +138,7 @@ class _VideoPageState extends State<VideoPage>
       ..foreground = isAppVisible(lifecycle)
       ..onInterrupt = _onInterrupt
       ..onStarted = _scheduleHide
+      ..onWorkCompleted = widget.onWorkCompleted
       ..addListener(_onSession);
     _session.playerUpdates.addListener(_updateVoiceService);
     _voicePreference.addListener(_onVoicePreferenceChanged);
@@ -711,13 +720,13 @@ class _VideoPageState extends State<VideoPage>
         quality: _session.sources.length > 1 ? _session.current?.label : null,
         onQuality: _switchQuality,
         onSpeed: _pickSpeed,
-        onEpisodes: _episodes.length > 1 ? _pickEpisode : null,
+        onEpisodes: _episodes.length > 1 ? _pickEpisode : widget.onQueueList,
         onPrevious: _episodeIndex > 0
             ? () => _session.selectEpisode(_episodes[_episodeIndex - 1])
-            : null,
+            : widget.onQueuePrevious,
         onNext: _episodeIndex < _episodes.length - 1
             ? () => _session.selectEpisode(_episodes[_episodeIndex + 1])
-            : null,
+            : widget.onQueueNext,
         backgroundPlayback: AppSettings.instance.voiceBackgroundPlayback,
         onToggleBackground: _isVoice
             ? () => AppSettings.instance.voiceBackgroundPlayback =
@@ -786,6 +795,7 @@ class _VideoPageState extends State<VideoPage>
       child: MouseRegion(
         onHover: (_) => _showControls(),
         child: VideoStage(
+          onSkip: widget.onQueueNext,
           liveChat: _chatEnabled && _liveChat != null
               ? LiveChatOverlay(
                   session: _liveChat!,
@@ -882,6 +892,7 @@ class _VideoPageState extends State<VideoPage>
       appBar: AppBar(
         title: Text(tr('播放')),
         actions: [
+          ?widget.queueAction,
           TranslationControls(source: widget.work.source),
           if (_session.isLive) LiveRecordingButton(item: widget.work.toItem()),
         ],

@@ -81,7 +81,13 @@ mixin _SourceComments on _SourceRegistry {
               Uri.parse(target),
               declaredDomains(source.json),
             )) {
-          return ContentLink('search', target, source: record.key);
+          return ContentLink(
+            'search',
+            target,
+            source: record.key,
+            authorPlaylist:
+                result['authorPlaylist'] == true && source.can('videos'),
+          );
         }
       } else {
         final ids = source.extractIds(url);

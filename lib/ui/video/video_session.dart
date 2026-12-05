@@ -91,6 +91,7 @@ class VideoSession extends ChangeNotifier {
 
   /// Called once a new player is playing, so the page can schedule hiding controls.
   VoidCallback? onStarted;
+  VoidCallback? onWorkCompleted;
 
   /// Ticks on every player update; only the player area listens to it.
   final playerUpdates = ValueNotifier(0);
@@ -725,11 +726,13 @@ class VideoSession extends ChangeNotifier {
     }
     if (newlyCompleted) {
       savePosition();
+      final advance = foreground && _canPlay;
       if (_wantsPlayback && episodeIndex < episodes.length - 1) {
         unawaited(selectEpisode(episodes[episodeIndex + 1], at: Duration.zero));
       } else {
         _wantsPlayback = false;
         _update();
+        if (advance) onWorkCompleted?.call();
       }
     }
   }
