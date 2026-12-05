@@ -162,6 +162,9 @@ public sealed class ParkHttpService : IDisposable
         var currentHeaders = new Dictionary<string, string>(initialHeaders, StringComparer.OrdinalIgnoreCase);
         var currentBody = initialBody;
         var currentContentType = initialContentType;
+        if (currentHeaders.TryGetValue("Content-Type", out var declaredType) &&
+            MediaTypeHeaderValue.TryParse(declaredType, out var parsedType))
+            currentContentType = parsedType.ToString();
         var crossedOrigin = false;
 
         HttpMessageInvoker? oneShotInvoker = null;
