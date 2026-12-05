@@ -200,14 +200,6 @@ class ParkApp extends StatelessWidget {
       listenable: settings.watch(AppSettings.appearanceKeys),
       builder: (context, _) {
         final accent = Color(settings.seedColor);
-        // 全局 tr() 读的是单例语言：这里把它对齐到设置（或系统），
-        // 放在 build 里是为了覆盖「设置还没加载完就首帧」的情况。
-        AppLocalizations.instance.setLocaleSilently(
-          settings.locale ??
-              AppLocalizations.resolveLocales(
-                WidgetsBinding.instance.platformDispatcher.locales,
-              ),
-        );
         return MaterialApp(
           navigatorObservers: [Nav.routeObserver],
           title: 'HentaiPark',
@@ -215,9 +207,9 @@ class ParkApp extends StatelessWidget {
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.delegates,
           localeListResolutionCallback: (locales, supported) {
-            final resolved = AppLocalizations.resolveLocales(locales);
-            // 静默对齐：解析回调发生在构建期间，不能 notify。
-            AppLocalizations.instance.setLocaleSilently(resolved);
+            final resolved =
+                settings.locale ?? AppLocalizations.resolveLocales(locales);
+            AppLocalizations.instance.setRootLocale(resolved);
             return resolved;
           },
           debugShowCheckedModeBanner: false,

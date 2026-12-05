@@ -99,15 +99,23 @@ class AppLocalizations extends ChangeNotifier {
     final next = resolveLocale(value);
     if (next == locale) return;
     locale = next;
+    _localeGeneration++;
     notifyListeners();
   }
 
-  /// 静默切换：只在构建期间/启动时使用，不触发监听者重建。
-  /// 用于把单例对齐到当前设置，避免在 build 里 notify 导致 setState during build。
-  void setLocaleSilently(Locale value) {
+  /// The root resolves the locale during build. Update tr() immediately and
+  /// notify services after the frame, if this locale is still current.
+  void setRootLocale(Locale value) {
     final next = resolveLocale(value);
-    if (next != locale) locale = next;
+    if (next == locale) return;
+    locale = next;
+    final generation = ++_localeGeneration;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (generation == _localeGeneration) notifyListeners();
+    });
   }
+
+  int _localeGeneration = 0;
 
   static final _placeholder = RegExp(r'\{([A-Za-z][A-Za-z0-9_]*)\}');
 
