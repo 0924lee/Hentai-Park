@@ -95,7 +95,7 @@ class AppReleaseAsset {
       scheme: 'https',
       host: 'github.com',
       pathSegments: [
-        'drdon1234',
+        'twobirdsfly',
         'Hentai-Park',
         'releases',
         'download',
@@ -142,7 +142,7 @@ class AppUpdater extends ChangeNotifier {
 
   static final instance = AppUpdater();
   static const _latestReleaseUrl =
-      'https://api.github.com/repos/drdon1234/Hentai-Park/releases/latest';
+      'https://api.github.com/repos/twobirdsfly/Hentai-Park/releases/latest';
   static const _invalidInformation = '软件版本信息无效';
   static const _networkFailure = '无法检查软件更新，请检查网络后重试';
 
@@ -288,7 +288,7 @@ class AppUpdater extends ChangeNotifier {
     final segments = url.pathSegments;
     // Uri 会规范化空 userinfo 和默认端口，先校验原文中的 authority。
     return rawUrl.startsWith(
-          'https://github.com/drdon1234/Hentai-Park/releases/tag/',
+          'https://github.com/twobirdsfly/Hentai-Park/releases/tag/',
         ) &&
         url.scheme == 'https' &&
         url.host == 'github.com' &&
@@ -297,7 +297,7 @@ class AppUpdater extends ChangeNotifier {
         !url.hasQuery &&
         !url.hasFragment &&
         segments.length == 5 &&
-        segments[0] == 'drdon1234' &&
+        segments[0] == 'twobirdsfly' &&
         segments[1] == 'Hentai-Park' &&
         segments[2] == 'releases' &&
         segments[3] == 'tag' &&
